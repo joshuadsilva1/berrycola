@@ -38,6 +38,7 @@ export default function Account() {
   const [newState, setNewState] = useState("");
   const [newPincode, setNewPincode] = useState("");
   const [newPhoto, setNewPhoto] = useState("");
+  const [photoDragActive, setPhotoDragActive] = useState(false);
   const [statusRank, setStatusRank] = useState("Charm Addict");
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -188,10 +189,7 @@ export default function Account() {
     navigate("/");
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processProfileImage = (file: File) => {
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
@@ -223,6 +221,12 @@ export default function Account() {
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processProfileImage(file);
+    e.target.value = "";
   };
 
   const handleSaveProfile = async (e?: React.FormEvent) => {
@@ -727,9 +731,24 @@ export default function Account() {
 
                 {/* PROFILE IMAGE UPLOAD */}
                 <div
-                  className={`relative w-32 h-32 mb-6 p-1 bg-white border border-espresso/15 shadow-sm rotate-1 group ${
-                    isEditing ? "cursor-pointer hover:border-cola-red transition-colors" : ""
-                  }`}
+                  onDragOver={(e) => {
+                    if (!isEditing) return;
+                    e.preventDefault();
+                    setPhotoDragActive(true);
+                  }}
+                  onDragLeave={() => setPhotoDragActive(false)}
+                  onDrop={(e) => {
+                    if (!isEditing) return;
+                    e.preventDefault();
+                    setPhotoDragActive(false);
+                    const file = Array.from(e.dataTransfer.files).find((item) =>
+                      item.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|avif|heic)$/i.test(item.name),
+                    );
+                    if (file) processProfileImage(file);
+                  }}
+                  className={`relative w-32 h-32 mb-6 p-1 bg-white border shadow-sm rotate-1 group ${
+                    isEditing ? "cursor-pointer hover:border-cola-red transition-colors" : "border-espresso/15"
+                  } ${photoDragActive ? "border-cola-red ring-2 ring-cola-red/30" : ""}`}
                   onClick={() => isEditing && fileInputRef.current?.click()}
                 >
                   {newPhoto || firebaseUser?.photoURL ? (

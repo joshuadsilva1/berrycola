@@ -96,6 +96,13 @@ const POP_CHARMS = [
   },
 ];
 
+const FLOATING_CHARMS = [
+  { src: fairyCharm, label: "fairy", className: "left-[1%] top-[17%] -rotate-12 sm:left-[6%] sm:top-[12%]", delay: 0 },
+  { src: batmanCharm, label: "batfairy", className: "right-[0%] top-[15%] rotate-12 sm:right-[5%] sm:top-[11%]", delay: 0.7 },
+  { src: marlboroCharm, label: "pouch", className: "bottom-[5%] left-[3%] rotate-6 sm:bottom-[3%] sm:left-[9%]", delay: 1.3 },
+  { src: skullDiceCharm, label: "lip balm", className: "bottom-[4%] right-[2%] -rotate-6", delay: 1.9 },
+];
+
 export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProps) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -214,6 +221,30 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
             style={{ opacity: opened ? 1 : 0, transition: "opacity 0.15s ease" }}
           />
         </motion.div>
+
+        {!opened && FLOATING_CHARMS.map((charm) => (
+          <motion.img
+            key={charm.label}
+            src={charm.src}
+            alt=""
+            aria-hidden="true"
+            className={`pointer-events-none absolute z-20 hidden h-[clamp(70px,20vw,116px)] w-[clamp(70px,20vw,116px)] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.28)] sm:block ${charm.className}`}
+            animate={{ y: [0, -8, 0], rotate: [0, 4, 0] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: charm.delay }}
+          />
+        ))}
+
+        {!opened && FLOATING_CHARMS.slice(0, 3).map((charm) => (
+          <motion.img
+            key={`mobile-${charm.label}`}
+            src={charm.src}
+            alt=""
+            aria-hidden="true"
+            className={`pointer-events-none absolute z-20 h-[clamp(66px,19vw,88px)] w-[clamp(66px,19vw,88px)] object-contain drop-shadow-[0_7px_10px_rgba(0,0,0,0.28)] sm:hidden ${charm.className}`}
+            animate={{ y: [0, -7, 0], rotate: [0, 4, 0] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: charm.delay }}
+          />
+        ))}
 
         {/* Charms & Fizz Erupting Out of the Can Opening on Pop (z-30 so always visible in front of can) */}
         {opened && (

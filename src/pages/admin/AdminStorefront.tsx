@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, Crop as CropIcon, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Crop as CropIcon, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
 import AdminNav from "../../components/AdminNav";
 import CategoriesTable from "../../components/admin/CategoriesTable";
 import ImageResizerModal from "../../components/admin/ImageResizerModal";
+import type { AspectPreset } from "../../components/admin/ImageResizerModal";
 import ProductPageDetailsEditor from "../../components/admin/ProductPageDetailsEditor";
 import Pagination from "../../components/Pagination";
 import {
@@ -16,6 +17,22 @@ import {
 const inputClass =
   "w-full border-2 border-[#1e1a18] rounded-xl px-3.5 py-2.5 text-sm bg-white text-espresso focus:outline-none focus:border-cola-red placeholder:text-espresso/40";
 
+function presetForAspect(ratio: number | undefined): AspectPreset {
+  if (!ratio || !Number.isFinite(ratio)) return "free";
+  const presets: Array<{ id: AspectPreset; ratio: number }> = [
+    { id: "1:1", ratio: 1 },
+    { id: "9:16", ratio: 9 / 16 },
+    { id: "4:5", ratio: 4 / 5 },
+    { id: "16:9", ratio: 16 / 9 },
+  ];
+  const closest = presets.reduce((best, candidate) =>
+    Math.abs(Math.log(candidate.ratio / ratio)) < Math.abs(Math.log(best.ratio / ratio))
+      ? candidate
+      : best,
+  );
+  return Math.abs(Math.log(closest.ratio / ratio)) < 0.04 ? closest.id : "free";
+}
+
 export default function AdminStorefront() {
   const [settings, setSettings] = useState<StorefrontSettings | null>(null);
   const [saving, setSaving] = useState(false);
@@ -23,6 +40,7 @@ export default function AdminStorefront() {
   const [uploadingUrl, setUploadingUrl] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [resizingSlideIdx, setResizingSlideIdx] = useState<number | null>(null);
+  const [slideRatios, setSlideRatios] = useState<Record<string, number>>({});
   const [slidePage, setSlidePage] = useState(1);
   const slidesPerPage = 10;
 
@@ -33,6 +51,7 @@ export default function AdminStorefront() {
 
         setSettings({
           sliderSlides: configData.sliderSlides || [],
+          customerStoryReviews: configData.customerStoryReviews || [],
           trendingMode: configData.trendingMode || "manual",
           trendingCategories: configData.trendingCategories || [],
           categoryImages: configData.categoryImages || {},
@@ -87,6 +106,38 @@ export default function AdminStorefront() {
     setSettings({ ...settings, sliderSlides: next });
   };
 
+  const recordSlideRatio = (url: string, image: HTMLImageElement) => {
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    const ratio = image.naturalWidth / image.naturalHeight;
+    setSlideRatios((current) => current[url] === ratio ? current : { ...current, [url]: ratio });
+  };
+
+  const uploadStoryImages = async (files: File[]) => {
+    for (const file of files) {
+      if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name)) continue;
+      try {
+        const imageUrl = await handleImageUpload(file);
+        setSettings((current) => current ? {
+          ...current,
+          customerStoryReviews: [...current.customerStoryReviews, imageUrl],
+        } : current);
+      } catch {
+        // The shared uploader displays the error in the storefront editor.
+      }
+    }
+  };
+
+  const moveStoryImage = (index: number, delta: number) => {
+    setSettings((current) => {
+      if (!current) return current;
+      const images = [...current.customerStoryReviews];
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= images.length) return current;
+      [images[index], images[targetIndex]] = [images[targetIndex], images[index]];
+      return { ...current, customerStoryReviews: images };
+    });
+  };
+
   const removeSlide = (index: number) => {
     const slides = settings.sliderSlides.filter((_, i) => i !== index);
     setSettings({ ...settings, sliderSlides: slides });
@@ -127,13 +178,16 @@ export default function AdminStorefront() {
     });
   };
 
-  const handleImageUpload = async (file: File, callback: (url: string) => void) => {
+  const handleImageUpload = async (file: File, callback?: (url: string) => void): Promise<string> => {
     setUploadingUrl(true);
     setUploadError(null);
     try {
-      callback(await uploadImage(file));
+      const url = await uploadImage(file);
+      callback?.(url);
+      return url;
     } catch (err) {
       setUploadError((err as Error).message || "Upload failed");
+      throw err;
     } finally {
       setUploadingUrl(false);
     }
@@ -357,13 +411,22 @@ export default function AdminStorefront() {
                       e.preventDefault();
                       e.stopPropagation();
                       const file = e.dataTransfer.files?.[0];
-                      if (file) handleImageUpload(file, (url) => updateSlide(i, { imageUrl: url }));
+                      if (file) void handleImageUpload(file, (url) => updateSlide(i, { imageUrl: url })).catch(() => {});
                     }}
-                    className="relative w-36 h-24 rounded-xl overflow-hidden border-2 border-dashed border-[#1e1a18] bg-[#fbf5e9] flex items-center justify-center cursor-pointer hover:border-cola-red transition-colors shadow-inner"
+                    className="relative max-h-48 rounded-xl overflow-hidden border-2 border-dashed border-[#1e1a18] bg-[#fbf5e9] flex items-center justify-center cursor-pointer hover:border-cola-red transition-colors shadow-inner"
+                    style={{
+                      width: (slideRatios[slide.imageUrl] ?? 16 / 9) < 1 ? "6rem" : "9rem",
+                      aspectRatio: String(slideRatios[slide.imageUrl] ?? 16 / 9),
+                    }}
                     title="Click or drag & drop slide image"
                   >
                     {slide.imageUrl ? (
-                      <img src={slide.imageUrl} alt="Slide preview" className="object-cover w-full h-full" />
+                      <img
+                        src={slide.imageUrl}
+                        alt="Slide preview"
+                        onLoad={(event) => recordSlideRatio(slide.imageUrl, event.currentTarget)}
+                        className="h-full w-full object-contain"
+                      />
                     ) : (
                       <div className="flex flex-col items-center gap-1 text-espresso/40">
                         <ImagePlus size={22} />
@@ -381,7 +444,7 @@ export default function AdminStorefront() {
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) handleImageUpload(file, (url) => updateSlide(i, { imageUrl: url }));
+                        if (file) void handleImageUpload(file, (url) => updateSlide(i, { imageUrl: url })).catch(() => {});
                         e.target.value = "";
                       }}
                     />
@@ -440,6 +503,71 @@ export default function AdminStorefront() {
           </div>
         </section>
 
+        <section className="bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_5px_0_#1e1a18] rounded-3xl p-6 sm:p-8 flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-[#1e1a18]/20 pb-4">
+            <div>
+              <h2 className="font-display text-2xl text-espresso">Customer Review Stories</h2>
+              <p className="mt-1 text-xs text-espresso/65">Upload screenshots or customer photos for the Customer Reviews gallery on the homepage.</p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#1e1a18] bg-cola-red px-4 py-2 text-xs font-semibold text-white shadow-[0_2px_0_#1e1a18]">
+              <ImagePlus size={15} /> Add images
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(event) => {
+                  if (event.target.files) void uploadStoryImages(Array.from(event.target.files));
+                  event.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              void uploadStoryImages(Array.from(event.dataTransfer.files));
+            }}
+            className="flex min-h-24 items-center justify-center rounded-2xl border-2 border-dashed border-espresso/25 bg-white px-4 py-5 text-center text-sm text-espresso/60"
+          >
+            Drop customer story images here, or use Add images above.
+          </div>
+
+          {settings.customerStoryReviews.length > 0 ? (
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {settings.customerStoryReviews.map((imageUrl, index) => (
+                <div key={`${imageUrl}-${index}`} className="w-32 shrink-0">
+                  <div className="relative aspect-[9/16] overflow-hidden rounded-xl border-2 border-[#1e1a18] bg-white shadow-[0_3px_0_#1e1a18]">
+                    <img src={imageUrl} alt={`Customer story ${index + 1}`} className="h-full w-full object-contain" />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-1">
+                    <div className="flex gap-1">
+                      <button type="button" disabled={index === 0} onClick={() => moveStoryImage(index, -1)} aria-label="Move image left" className="rounded-full border border-espresso/20 p-1.5 text-espresso disabled:opacity-30"><ArrowUp size={13} /></button>
+                      <button type="button" disabled={index === settings.customerStoryReviews.length - 1} onClick={() => moveStoryImage(index, 1)} aria-label="Move image right" className="rounded-full border border-espresso/20 p-1.5 text-espresso disabled:opacity-30"><ArrowDown size={13} /></button>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Remove customer story ${index + 1}`}
+                      onClick={() => setSettings({ ...settings, customerStoryReviews: settings.customerStoryReviews.filter((_, i) => i !== index) })}
+                      className="rounded-full border border-cola-red/30 p-1.5 text-cola-red"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-xs text-espresso/50">No customer story images added yet.</p>
+          )}
+        </section>
+
         {/* 3. Categories Table Component */}
         <CategoriesTable
           trendingCategories={settings.trendingCategories}
@@ -457,7 +585,7 @@ export default function AdminStorefront() {
       {resizingSlideIdx !== null && settings.sliderSlides[resizingSlideIdx]?.imageUrl && (
         <ImageResizerModal
           imageSrc={settings.sliderSlides[resizingSlideIdx].imageUrl}
-          initialPreset="16:9"
+          initialPreset={presetForAspect(slideRatios[settings.sliderSlides[resizingSlideIdx].imageUrl])}
           onCancel={() => setResizingSlideIdx(null)}
           onApply={async (resizedFile) => {
             const idx = resizingSlideIdx;

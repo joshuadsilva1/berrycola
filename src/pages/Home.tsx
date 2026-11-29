@@ -2,56 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Truck, ShieldCheck, RotateCcw } from "lucide-react";
-import PaperCharm from "../components/PaperCharm";
+import HomeHeroSlider from "../components/HomeHeroSlider";
 import { getCategoryIconComponent } from "../components/CategoryShapes";
 import ProductCard from "../components/ProductCard";
 import ReviewsSection from "../components/ReviewsSection";
+import CustomerStoryReviews from "../components/CustomerStoryReviews";
 import Reveal from "../components/Reveal";
-import Marquee from "../components/Marquee";
 import StatCounter from "../components/StatCounter";
 import NewsletterForm from "../components/NewsletterForm";
 import { useProducts } from "../hooks/useCatalog";
 import { fetchCategories, fetchStorefront, type StorefrontSettings } from "../lib/api";
-
-import skullDiceCharm from "../assets/charizard charm new.webp";
-import gachaPouch from "../assets/gacha pouch.webp";
-import batmanFairyCharm from "../assets/batman and batfairy.webp";
-import lipbalmCharm from "../assets/lip bam charm.webp";
-import batmanCharm from "../assets/fairy.webp";
-const heroCharms = [
-  {
-    image: gachaPouch,
-    to: "/product/test",
-    style: "top-[18%] left-[-6%] md:top-[12%] md:left-[6%]",
-    size: 430,
-    float: 4.5,
-    tilt: -7,
-  },
-  {
-    image: batmanFairyCharm,
-    to: "/product/batfairy-atoid-tin",
-    style: "top-[45%] left-1/2 -translate-x-1/2 md:translate-x-0 md:top-[62%] md:left-[3%]",
-    size: 450,
-    float: 5.5,
-    tilt: 5,
-  },
-  {
-    image: lipbalmCharm,
-    to: "/product/altoid-tins-pt-1",
-    style: "top-[18%] right-[-6%] md:top-[14%] md:right-[7%]",
-    size: 400,
-    float: 6,
-    tilt: 6,
-  },
-  {
-    image: batmanCharm,
-    to: "/product/test1",
-    style: "hidden md:block md:top-[64%] md:right-[9%]",
-    size: 310,
-    float: 5,
-    tilt: -4,
-  },
-];
 
 const categoryCopy: Record<string, string> = {
   "Bag Charms": "Clip-on characters for your everyday carry.",
@@ -87,29 +47,15 @@ export default function Home() {
 
   return (
     <div>
-<section className="relative flex min-h-[72svh] flex-col justify-between overflow-hidden pt-24 pb-10 sm:min-h-[85svh] md:min-h-screen md:flex-row md:items-center md:py-0">
+<section className="relative flex min-h-[72svh] flex-col justify-between overflow-hidden pt-24 pb-10 sm:min-h-[85svh] md:min-h-screen md:py-10">
   <div
     className="absolute inset-0 -z-10"
     style={{ background: "radial-gradient(circle at 50% 20%, #fbe9e4 0%, #fffffe 55%)" }}
   />
-  {heroCharms.map((c, i) => (
-    <motion.div
-      key={i}
-      className={`pointer-events-auto z-20 absolute origin-center scale-300 md:scale-100 ${c.style}`}
-      animate={{ y: [0, -18, 0], rotate: [0, 6, 0] }}
-      transition={{ duration: c.float, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}
-    >
-      <Link
-        to={c.to}
-        aria-label="View product"
-        className="block cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
-      >
-        <PaperCharm image={c.image} size={c.size} tilt={c.tilt} className="home-hero-charm" />
-      </Link>
-    </motion.div>
-  ))}
+  <div className="relative z-10 flex w-full flex-1 items-center justify-center py-5 sm:py-8">
+    <HomeHeroSlider slides={storefront?.sliderSlides ?? []} />
+  </div>
 
-  {/* Spacer on mobile so charms sit nicely above the buttons, then buttons sit right at the bottom with no dead white space */}
   <div className="relative z-30 mt-auto mx-auto w-full max-w-4xl px-5 text-center sm:px-6 md:my-auto">
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -188,15 +134,15 @@ export default function Home() {
         transition={{ type: "spring", stiffness: 260 }}
       >
         {Icon ? (
-          <div className="w-34 h-34 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center text-espresso group-hover:text-cola-red transition-colors duration-150">
+          <div className="flex h-34 w-34 items-center justify-center rounded-full border-2 border-[#1e1a18] bg-white text-espresso shadow-[0_3px_0_#1e1a18] transition-colors duration-150 group-hover:text-cola-red">
             <Icon size={36} />
           </div>
         ) : (
-          <div className="w-44 h-44 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center overflow-hidden">
+          <div className="flex h-44 w-44 items-center justify-center">
             <img
               src={coverValue}
               alt={cat}
-              className="h-full w-full scale-[1.18] object-cover"
+              className="h-full w-full object-contain"
             />
           </div>
         )}
@@ -219,6 +165,9 @@ export default function Home() {
 
       {/* VERIFIED BUYER REVIEWS SHOWCASE */}
       {storefront?.reviewSectionEnabled !== false && <ReviewsSection />}
+      {storefront?.reviewSectionEnabled !== false && (
+        <CustomerStoryReviews images={storefront?.customerStoryReviews ?? []} />
+      )}
 
       {/* BRAND STORY / STATS */}
       <section className="relative bg-espresso border-y-2 border-[#1e1a18] py-28 overflow-hidden">

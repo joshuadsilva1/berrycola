@@ -153,6 +153,7 @@ export default function AdminProducts() {
       .then((s) => {
         setStorefront({
           sliderSlides: s.sliderSlides || [],
+          customerStoryReviews: s.customerStoryReviews || [],
           trendingMode: s.trendingMode || "manual",
           trendingCategories: s.trendingCategories || [],
           categoryImages: s.categoryImages || {},

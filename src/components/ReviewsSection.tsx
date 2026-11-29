@@ -97,9 +97,7 @@ export default function ReviewsSection({
     loadReviews();
   }, [productId, firebaseUser]);
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadPhoto = async (file: File) => {
     setUploadingImage(true);
     setError(null);
     try {
@@ -111,6 +109,12 @@ export default function ReviewsSection({
       setUploadingImage(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadPhoto(file);
+    e.target.value = "";
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -330,7 +334,21 @@ export default function ReviewsSection({
                     <label className="block text-xs font-semibold uppercase  text-espresso mb-1.5">
                       Add a Photo (Optional)
                     </label>
-                    <div className="flex items-center gap-2.5">
+                    <div
+                      className="flex items-center gap-2.5 rounded-xl"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const file = Array.from(e.dataTransfer.files).find((item) =>
+                          /image\/(png|jpeg|webp|gif)/.test(item.type) || /\.(png|jpe?g|webp|gif)$/i.test(item.name),
+                        );
+                        if (file && !uploadingImage) void uploadPhoto(file);
+                      }}
+                    >
                       <input
                         ref={fileInputRef}
                         type="file"

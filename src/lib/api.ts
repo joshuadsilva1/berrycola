@@ -699,6 +699,7 @@ export interface StorefrontSettings {
     freeShippingThreshold: number;
   };
   sliderSlides: Slide[];
+  customerStoryReviews: string[];
   trendingMode: "auto" | "manual";
   trendingCategories: string[];
   categoryImages: Record<string, string>;
@@ -718,6 +719,7 @@ function normalizeStorefront(s: StorefrontSettings): StorefrontSettings {
       ...slide,
       imageUrl: resolveImageUrl(slide.imageUrl) ?? slide.imageUrl,
     })),
+    customerStoryReviews: (s.customerStoryReviews ?? []).map((image) => resolveImageUrl(image) ?? image),
     categoryImages,
   };
 }

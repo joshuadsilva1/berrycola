@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Pagination from "../Pagination";
 import { ImagePlus, Trash2, ArrowUp, ArrowDown, X, Sparkles } from "lucide-react";
+import ImageResizerModal from "./ImageResizerModal";
 import {
   CATEGORY_ICONS,
   CATEGORY_ICON_NAMES,
@@ -13,12 +14,14 @@ const inputClass =
 const keycapSmClass =
   "w-8 h-8 rounded-full bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] active:translate-y-0.5 flex items-center justify-center text-espresso hover:text-cola-red transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer";
 
+const isPngFile = (file: File) => file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+
 export interface CategoriesTableProps {
   trendingCategories: string[];
   customCategories: string[];
   categoryImages: Record<string, string>;
   uploadingUrl?: boolean;
-  onUploadImage: (file: File, callback: (url: string) => void) => void;
+  onUploadImage: (file: File) => Promise<string>;
   onChange: (patch: {
     trendingCategories?: string[];
     customCategories?: string[];
@@ -37,6 +40,8 @@ export default function CategoriesTable({
   const [newCatName, setNewCatName] = useState("");
   const [newCatVisual, setNewCatVisual] = useState("");
   const [openIconPickerFor, setOpenIconPickerFor] = useState<string | null>(null);
+  const [cropTarget, setCropTarget] = useState<{ category: string; imageUrl: string } | null>(null);
+  const [draggingCategory, setDraggingCategory] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const perPage = 10;
 
@@ -114,27 +119,70 @@ export default function CategoriesTable({
 
   const NewCatIcon = getCategoryIconComponent(newCatVisual);
 
+  const openCategoryCrop = (file: File, category: string) => {
+    if (!isPngFile(file)) return;
+    setCropTarget({ category, imageUrl: URL.createObjectURL(file) });
+  };
+
+  const dropHandlers = (category: string) => ({
+    onDragOver: (event: React.DragEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setDraggingCategory(category);
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (draggingCategory === category) setDraggingCategory(null);
+    },
+    onDrop: (event: React.DragEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setDraggingCategory(null);
+      const file = Array.from(event.dataTransfer.files).find(isPngFile);
+      if (file) openCategoryCrop(file, category);
+    },
+  });
+
+  const closeCategoryCrop = () => {
+    if (cropTarget) URL.revokeObjectURL(cropTarget.imageUrl);
+    setCropTarget(null);
+  };
+
+  const applyCategoryCrop = async (file: File) => {
+    if (!cropTarget) return;
+    const target = cropTarget;
+    const url = await onUploadImage(file);
+    if (target.category === "__new__") setNewCatVisual(url);
+    else updateCatVisual(target.category, url);
+    URL.revokeObjectURL(target.imageUrl);
+    setCropTarget(null);
+  };
+
   return (
     <section className="bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_5px_0_#1e1a18] rounded-3xl p-6 sm:p-8 flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-[#1e1a18]/20 pb-4">
         <div>
           <h2 className="font-display text-2xl text-espresso">Product Categories</h2>
           <p className="text-xs text-espresso/65 mt-1">
-            Manage category names, custom PNG or charm icon badges, storefront display order, and trending visibility.
+            Manage categories and display order. Upload or drop a keychain PNG to crop it with its transparent background preserved.
           </p>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
         <form onSubmit={handleAddCategory} className="flex flex-wrap sm:flex-nowrap items-center gap-3">
-          <div className="relative shrink-0 flex items-center gap-2">
+          <div
+            {...dropHandlers("__new__")}
+            className={`relative flex shrink-0 items-center gap-2 rounded-xl p-1 transition-colors ${draggingCategory === "__new__" ? "bg-cola-red/10 ring-2 ring-cola-red" : ""}`}
+          >
             <div className="relative">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] flex items-center justify-center text-espresso">
+              <div className="flex h-10 w-10 items-center justify-center border-2 border-[#1e1a18] bg-[#fbf5e9] text-espresso shadow-[0_2px_0_#1e1a18]">
                 {newCatVisual ? (
                   NewCatIcon ? (
                     <NewCatIcon size={18} />
                   ) : (
-                    <img src={newCatVisual} alt="New category" className="h-full w-full scale-[1.2] object-cover" />
+                    <img src={newCatVisual} alt="New category" className="h-full w-full object-contain" />
                   )
                 ) : (
                   <span className="text-[9px] text-espresso/45 font-semibold">None</span>
@@ -156,11 +204,11 @@ export default function CategoriesTable({
                 <ImagePlus size={11} /> PNG
                 <input
                   type="file"
-                  accept="image/png,image/*"
+                  accept="image/png"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) onUploadImage(file, setNewCatVisual);
+                    if (file) openCategoryCrop(file, "__new__");
                     e.target.value = "";
                   }}
                 />
@@ -225,7 +273,9 @@ export default function CategoriesTable({
                 visualValue={categoryImages[cat] || ""}
                 isPickerOpen={openIconPickerFor === cat}
                 onTogglePicker={() => setOpenIconPickerFor(openIconPickerFor === cat ? null : cat)}
-                onUpload={(file) => onUploadImage(file, (url) => updateCatVisual(cat, url))}
+                onUpload={(file) => openCategoryCrop(file, cat)}
+                onDropHandlers={dropHandlers(cat)}
+                isDragTarget={draggingCategory === cat}
                 onSelectIcon={(iconVal) => {
                   updateCatVisual(cat, iconVal);
                   setOpenIconPickerFor(null);
@@ -248,6 +298,16 @@ export default function CategoriesTable({
         </table>
       </div>
       <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={categoryRows.length} perPage={perPage} onPageChange={setPage} itemLabel="categories" />
+
+      {cropTarget && (
+        <ImageResizerModal
+          imageSrc={cropTarget.imageUrl}
+          initialPreset="free"
+          initialBgFill="transparent"
+          onCancel={closeCategoryCrop}
+          onApply={applyCategoryCrop}
+        />
+      )}
     </section>
   );
 }
@@ -261,6 +321,8 @@ function CategoryRow({
   isPickerOpen,
   onTogglePicker,
   onUpload,
+  onDropHandlers,
+  isDragTarget,
   onSelectIcon,
   onRemoveVisual,
   onToggleTrending,
@@ -275,6 +337,12 @@ function CategoryRow({
   isPickerOpen: boolean;
   onTogglePicker: () => void;
   onUpload: (file: File) => void;
+  onDropHandlers: {
+    onDragOver: (event: React.DragEvent) => void;
+    onDragLeave: (event: React.DragEvent) => void;
+    onDrop: (event: React.DragEvent) => void;
+  };
+  isDragTarget: boolean;
   onSelectIcon: (iconVal: string) => void;
   onRemoveVisual: () => void;
   onToggleTrending: () => void;
@@ -287,13 +355,16 @@ function CategoryRow({
     <>
       <tr className="border-b-2 border-[#1e1a18]/10 last:border-0 hover:bg-[#fbf5e9]/60 transition-colors group">
         <td className="p-3.5 align-middle">
-          <div className="flex items-center gap-2.5">
-            <div className="relative w-10 h-10 overflow-hidden rounded-full bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] flex items-center justify-center text-espresso shrink-0">
+          <div
+            {...onDropHandlers}
+            className={`flex items-center gap-2.5 rounded-xl p-1 transition-colors ${isDragTarget ? "bg-cola-red/10 ring-2 ring-cola-red" : ""}`}
+          >
+            <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center bg-[#fbf5e9] text-espresso ${Icon ? "rounded-full border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18]" : ""}`}>
               {visualValue ? (
                 Icon ? (
                   <Icon size={18} />
                 ) : (
-                  <img src={visualValue} alt={cat} className="h-full w-full scale-[1.2] object-cover rounded-full" />
+                  <img src={visualValue} alt={cat} className="h-full w-full object-contain" />
                 )
               ) : (
                 <span className="text-[9px] text-espresso/45 font-semibold">None</span>
@@ -315,7 +386,7 @@ function CategoryRow({
                 <ImagePlus size={10} /> PNG
                 <input
                   type="file"
-                  accept="image/png,image/*"
+                  accept="image/png"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];

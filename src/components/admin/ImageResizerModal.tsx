@@ -24,11 +24,13 @@ type DragHandle = "move" | "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 export default function ImageResizerModal({
   imageSrc,
   initialPreset = "1:1",
+  initialBgFill = "#fbf5e9",
   onCancel,
   onApply,
 }: {
   imageSrc: string;
   initialPreset?: AspectPreset;
+  initialBgFill?: "transparent" | "#fbf5e9" | "#ffffff";
   onCancel: () => void;
   onApply: (file: File) => Promise<void> | void;
 }) {
@@ -41,7 +43,7 @@ export default function ImageResizerModal({
   const [preset, setPreset] = useState<AspectPreset>(initialPreset);
   const [box, setBox] = useState<CropBox>({ x: 0, y: 0, w: 1, h: 1 });
   const [imageScale, setImageScale] = useState<number>(1); // 0.5 to 1.5 (allows padding/shrinking image inside crop)
-  const [bgFill, setBgFill] = useState<"transparent" | "#fbf5e9" | "#ffffff">("#fbf5e9");
+  const [bgFill, setBgFill] = useState<"transparent" | "#fbf5e9" | "#ffffff">(initialBgFill);
   const [outputScale, setOutputScale] = useState<number>(1); // 0.25 to 2.0 multiplier on pixel dimensions
   const [saving, setSaving] = useState(false);
 

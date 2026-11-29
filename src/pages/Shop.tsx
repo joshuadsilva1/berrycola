@@ -114,17 +114,11 @@ export default function Shop() {
                         <Icon size={20} />
                       </span>
                     ) : (
-                      <span
-                        className={`flex items-center justify-center w-14 h-14 overflow-hidden rounded-full border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] group-active:translate-y-0.5 transition-all ${
-                          isActive
-                            ? "bg-cola-red text-[#fbf5e9] scale-105 group-hover:bg-[#fbf5e9]"
-                            : "bg-[#fbf5e9] group-hover:bg-cola-red"
-                        }`}
-                      >
+                      <span className="flex h-14 w-14 items-center justify-center transition-transform group-active:translate-y-0.5">
                         <img
                           src={catVisual}
                           alt={cat}
-                          className="h-full w-full scale-[1.2] object-cover"
+                          className="h-full w-full object-contain"
                         />
                       </span>
                     )
