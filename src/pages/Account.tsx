@@ -296,7 +296,7 @@ export default function Account() {
   const serialNumber = firebaseUser?.uid ? firebaseUser.uid.substring(0, 8).toUpperCase() : "000-000";
 
   return (
-    <div className="min-h-screen bg-cream pt-20 pb-24 px-5 flex flex-col items-center overflow-hidden select-none">
+    <div className="min-h-screen bg-cream pt-20 pb-24 px-5 flex flex-col items-center overflow-x-hidden">
       <style>
         {`
           @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap');

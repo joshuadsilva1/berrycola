@@ -43,9 +43,11 @@ export default function Navbar({ announcementVisible = false }: { announcementVi
         initial={{ y: -80 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className={`fixed inset-x-0 z-50 transition-[top,background-color] duration-300 ${announcementVisible ? "top-8" : "top-0"} ${
-          scrolled ? "bg-cream/90 backdrop-blur-md shadow-[0_1px_0_rgba(60,38,32,0.08)]" : "bg-transparent"
-        }`}
+        className={`fixed inset-x-0 z-50 transition-[top,background-color] duration-300 backdrop-blur-md ${announcementVisible ? "top-8" : "top-0"} ${
+  scrolled
+    ? "bg-[#fbf5e9]/65 shadow-[0_1px_0_rgba(60,38,32,0.08)]"
+    : "bg-[#fbf5e9]/45"
+}`}
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-3 group">

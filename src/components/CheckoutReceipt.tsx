@@ -13,7 +13,7 @@ import receiptPrintWav from "../assets/receipt-print.wav";
 import { useCart } from "../context/CartContext";
 import { useAuth, isProfileComplete } from "../context/AuthContext";
 import { variantPrice } from "../data/products";
-import { createRazorpayOrder, fetchStorefront, placeOrder, verifyRazorpayPayment, type Order } from "../lib/api";
+import { createRazorpayOrder, fetchStorefront, placeOrder, updateMyProfile, verifyRazorpayPayment, type Order } from "../lib/api";
 
 const BARCODE_PATTERN = [
   3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 1, 2,
@@ -48,6 +48,10 @@ export default function CheckoutReceipt() {
   const [isPrinting, setIsPrinting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [customerNote, setCustomerNote] = useState("");
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [addAddress, setAddAddress] = useState(false);
+  const [saveAddress, setSaveAddress] = useState(true);
+  const [newAddress, setNewAddress] = useState({ address: "", city: "", state: "", pincode: "" });
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [shippingMethod, setShippingMethod] = useState<"standard" | "express">("standard");
   const [shippingOptions, setShippingOptions] = useState({ standard: 79, express: 150, paymentProcessingFee: 0, freeShippingThreshold: 999 });
@@ -75,6 +79,7 @@ export default function CheckoutReceipt() {
   });
 
   const printAudioRef = useRef<HTMLAudioElement | null>(null);
+  const mapsAddressInputRef = useRef<HTMLInputElement | null>(null);
   const printSoundTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -82,6 +87,44 @@ export default function CheckoutReceipt() {
       if (settings.shippingOptions) setShippingOptions(settings.shippingOptions);
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!addAddress || !apiKey || !mapsAddressInputRef.current) return;
+    const attachAutocomplete = () => {
+      const maps = (window as any).google?.maps;
+      if (!maps?.places?.Autocomplete || !mapsAddressInputRef.current) return;
+      const autocomplete = new maps.places.Autocomplete(mapsAddressInputRef.current, {
+        componentRestrictions: { country: "in" },
+        fields: ["address_components", "formatted_address", "geometry"],
+        types: ["address"],
+      });
+      autocomplete.addListener("place_changed", () => {
+        const place = autocomplete.getPlace();
+        const parts: Record<string, string> = {};
+        for (const component of place.address_components ?? []) {
+          for (const type of component.types) parts[type] = component.long_name;
+        }
+        setNewAddress((current) => ({
+          address: place.formatted_address || current.address,
+          city: parts.locality || parts.postal_town || parts.administrative_area_level_2 || current.city,
+          state: parts.administrative_area_level_1 || current.state,
+          pincode: parts.postal_code || current.pincode,
+        }));
+      });
+    };
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-google-maps="true"]');
+    if ((window as any).google?.maps?.places) attachAutocomplete();
+    else if (existingScript) existingScript.addEventListener("load", attachAutocomplete, { once: true });
+    else {
+      const script = document.createElement("script");
+      script.dataset.googleMaps = "true";
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places`;
+      script.async = true;
+      script.onload = attachAutocomplete;
+      document.head.appendChild(script);
+    }
+  }, [addAddress]);
 
   // Build current receipt items from either completed order snapshot or live cart
   const liveItems: ReceiptItemSnapshot[] = cart.lines.map((line) => ({
@@ -96,6 +139,12 @@ export default function CheckoutReceipt() {
   }));
 
   const displayItems = printedItemsSnapshot ?? liveItems;
+  const savedAddresses = profile?.savedAddresses ?? (profile?.address ? [{ id: "profile-default", label: "Profile address", address: profile.address, city: profile.city ?? "", state: profile.state ?? "", pincode: profile.pincode ?? "", isDefault: true }] : []);
+  const selectedAddress = savedAddresses.find((address) => address.id === selectedAddressId) ?? savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0];
+
+  useEffect(() => {
+    if (!selectedAddressId && savedAddresses.length) setSelectedAddressId(savedAddresses.find((address) => address.isDefault)?.id ?? savedAddresses[0].id ?? "profile-default");
+  }, [profile?.savedAddresses]);
 
   const rawSubtotal = displayItems.reduce(
     (sum, item) => sum + item.unitPrice * item.qty,
@@ -152,9 +201,9 @@ export default function CheckoutReceipt() {
     }, 2350);
   };
 
-  // Orders are created only after the customer explicitly starts checkout.
+  // Receipt animation is reserved for the post-payment receipt.
   useEffect(() => {
-    if (displayItems.length > 0 && printKey === 0) {
+    if (completedOrder && displayItems.length > 0 && printKey === 0) {
       triggerReprint();
     }
 
@@ -188,15 +237,21 @@ export default function CheckoutReceipt() {
       }
 
       // 2. Create the order in your database (Status will be pending/unpaid initially)
+      const deliveryAddress = addAddress ? newAddress : selectedAddress;
+      if (!deliveryAddress?.address || !deliveryAddress.city || !deliveryAddress.pincode) throw new Error("Choose or add a complete delivery address.");
+      if (addAddress && saveAddress && profile) {
+        const addressToSave = { ...newAddress, label: "Delivery address", id: `address-${Date.now()}` };
+        await updateMyProfile({ name: profile.name || "", email: profile.email || "", phone: profile.phone || "", address: profile.address || "", city: profile.city || "", state: profile.state || "", pincode: profile.pincode || "", savedAddresses: [...savedAddresses, addressToSave] });
+      }
       const order = await placeOrder({
         customer: {
           name: profile.name || firebaseUser.displayName || "Collector",
           email: profile.email || firebaseUser.email || "",
           phone: profile.phone || firebaseUser.phoneNumber || undefined,
-          address: profile.address || undefined,
-          city: profile.city || undefined,
-          state: profile.state || undefined,
-          pincode: profile.pincode || undefined,
+          address: deliveryAddress.address,
+          city: deliveryAddress.city,
+          state: deliveryAddress.state || undefined,
+          pincode: deliveryAddress.pincode,
         },
         items: snapshot.map((item) => ({
           productId: item.productId,
@@ -231,7 +286,6 @@ export default function CheckoutReceipt() {
               try {
                 sessionStorage.setItem(LAST_RECEIPT_STORAGE_KEY, JSON.stringify({ order: verifyData.order, items: snapshot }));
               } catch {}
-              triggerReprint();
             } else {
               setOrderError("Payment verification failed! Please contact support.");
             }
@@ -334,6 +388,7 @@ export default function CheckoutReceipt() {
         <div className="absolute top-3 right-6 sm:right-16 md:right-[18%] w-12 h-5 rounded-full bg-gradient-to-b from-[#9e9e9e] via-[#707070] to-[#4a4a4a] border border-[#3d3d3d] shadow-[0_2px_4px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)]" />
       </div>
 
+      {completedOrder && <>
       {/* Top Floating Tactile Keycap Controls */}
       <div className="relative z-30 max-w-2xl mx-auto px-4 mb-6 flex items-center justify-between">
         <button
@@ -383,14 +438,6 @@ export default function CheckoutReceipt() {
           </button>
         </div>
       </div>
-
-      {orderError && (
-        <div className="relative z-30 max-w-md mx-auto mb-4 px-4">
-          <p className="bg-cola-red/10 border-2 border-cola-red text-cola-red text-xs font-bold px-4 py-2.5 rounded-xl text-center">
-            {orderError}
-          </p>
-        </div>
-      )}
 
       {/* =====================================================================
           1. KIOSK FLUORESCENT LIGHTBOX SIGN & CHROME DISPENSER SLOT
@@ -656,12 +703,41 @@ export default function CheckoutReceipt() {
         </div>
       </div>
 
+      </>}
+
+      {orderError && <div className="relative z-30 max-w-md mx-auto mb-4 px-4"><p className="bg-cola-red/10 border-2 border-cola-red text-cola-red text-xs font-bold px-4 py-2.5 rounded-xl text-center">{orderError}</p></div>}
+
       <section className="relative z-30 w-full max-w-[380px] mx-auto mt-7 mb-8 px-4" aria-labelledby="checkout-payment-title">
         <div className="rounded-[3px] border-2 border-[#1e1a18] bg-[#faf9f5] p-5 sm:p-6 shadow-[0_8px_20px_rgba(0,0,0,0.15)] text-[#141414]">
           <div className="border-b border-dashed border-black/25 pb-3">
             <p className="font-receipt-mono text-[10px] uppercase tracking-[0.2em] text-black/55">BerryCola · Checkout</p>
             <h1 id="checkout-payment-title" className="font-receipt-condensed text-2xl uppercase tracking-wide mt-1">Delivery &amp; payment</h1>
           </div>
+          {!completedOrder && savedAddresses.length > 0 && (
+            <fieldset className="mt-4 space-y-2">
+              <legend className="mb-2 font-receipt-mono text-[10px] font-bold uppercase tracking-wide text-black/70">Saved addresses</legend>
+              {savedAddresses.map((address, index) => {
+                const id = address.id ?? `saved-${index}`;
+                return <label key={id} className={`block cursor-pointer border p-3 ${!addAddress && (selectedAddressId === id || (!selectedAddressId && index === 0)) ? "border-cola-red bg-cola-red/5" : "border-black/20 bg-white"}`}>
+                  <input type="radio" name="delivery-address" checked={!addAddress && (selectedAddressId === id || (!selectedAddressId && index === 0))} onChange={() => { setSelectedAddressId(id); setAddAddress(false); }} className="mr-2 accent-[#9e0821]" />
+                  <span className="text-sm font-bold">{address.label || (index === 0 ? "Saved address" : `Address ${index + 1}`)}</span>
+                  <span className="block pl-6 text-xs text-black/65">{[address.address, address.city, address.state, address.pincode].filter(Boolean).join(", ")}</span>
+                </label>;
+              })}
+            </fieldset>
+          )}
+          {!completedOrder && <button type="button" onClick={() => setAddAddress((value) => !value)} className="mt-3 text-xs font-bold text-cola-red underline underline-offset-2">{addAddress ? "Use a saved address" : "+ Add a new address"}</button>}
+          {!completedOrder && addAddress && <div className="mt-3 space-y-2">
+            <input ref={mapsAddressInputRef} aria-label="Street address" placeholder="Search address with Google Maps" value={newAddress.address} onChange={(event) => setNewAddress({ ...newAddress, address: event.target.value })} className="w-full border border-black/25 bg-white px-3 py-2 text-sm" />
+            <div className="grid grid-cols-2 gap-2">
+              <input aria-label="City" placeholder="City" value={newAddress.city} onChange={(event) => setNewAddress({ ...newAddress, city: event.target.value })} className="border border-black/25 bg-white px-3 py-2 text-sm" />
+              <input aria-label="State" placeholder="State" value={newAddress.state} onChange={(event) => setNewAddress({ ...newAddress, state: event.target.value })} className="border border-black/25 bg-white px-3 py-2 text-sm" />
+              <input aria-label="PIN code" inputMode="numeric" placeholder="PIN code" value={newAddress.pincode} onChange={(event) => setNewAddress({ ...newAddress, pincode: event.target.value })} className="border border-black/25 bg-white px-3 py-2 text-sm" />
+              {!import.meta.env.VITE_GOOGLE_MAPS_API_KEY && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([newAddress.address, newAddress.city].filter(Boolean).join(", ") || "India")}`} target="_blank" rel="noreferrer" className="flex items-center justify-center border border-black/25 bg-white px-2 py-2 text-center text-xs font-bold text-cola-red">Find on Google Maps ↗</a>}
+            </div>
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={saveAddress} onChange={(event) => setSaveAddress(event.target.checked)} />Save this address to my profile</label>
+            <p className="text-[11px] text-black/55">Use Maps to confirm the address, then enter the full delivery address and PIN code here.</p>
+          </div>}
           <label htmlFor="customer-order-note" className="block mt-4 mb-1.5 font-receipt-mono text-[10px] font-bold uppercase tracking-wide text-black/70">
             Note for the BerryCola team <span className="normal-case font-normal">(optional)</span>
           </label>

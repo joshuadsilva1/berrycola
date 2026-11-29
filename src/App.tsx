@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import Navbar from "./components/Navbar";
@@ -15,25 +15,25 @@ import { track } from "./lib/analytics";
 import { fetchStorefront } from "./lib/api";
 import WhatsAppButton from "./components/WhatsAppButton";
 
-import Home from "./pages/Home";
-import Shop from "./pages/Shop";
-import Product from "./pages/Product";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Login from "./pages/Login";
-import Account from "./pages/Account";
-import CustomerOrders from "./components/CustomerOrders";
-import CheckoutReceipt from "./components/CheckoutReceipt";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminProducts from "./pages/admin/AdminProducts";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import AdminCustomers from "./pages/admin/AdminCustomers";
-import AdminMessages from "./pages/admin/AdminMessages";
-import AdminStorefront from "./pages/admin/AdminStorefront";
-import AdminPromos from "./pages/admin/AdminPromos";
-import ComingSoon from "./pages/ComingSoon";
-import NewsletterUnsubscribe from "./pages/NewsletterUnsubscribe";
-import Policies from "./pages/Policies";
+const Home = lazy(() => import("./pages/Home"));
+const Shop = lazy(() => import("./pages/Shop"));
+const Product = lazy(() => import("./pages/Product"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Login = lazy(() => import("./pages/Login"));
+const Account = lazy(() => import("./pages/Account"));
+const CustomerOrders = lazy(() => import("./components/CustomerOrders"));
+const CheckoutReceipt = lazy(() => import("./components/CheckoutReceipt"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
+const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+const AdminStorefront = lazy(() => import("./pages/admin/AdminStorefront"));
+const AdminPromos = lazy(() => import("./pages/admin/AdminPromos"));
+const ComingSoon = lazy(() => import("./pages/ComingSoon"));
+const NewsletterUnsubscribe = lazy(() => import("./pages/NewsletterUnsubscribe"));
+const Policies = lazy(() => import("./pages/Policies"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -118,6 +118,7 @@ export default function App() {
       control.style.setProperty("--pointer-x", `${event.clientX - rect.left}px`);
       control.style.setProperty("--pointer-y", `${event.clientY - rect.top}px`);
       control.style.setProperty("--ripple-diameter", `${Math.ceil(Math.hypot(rect.width, rect.height) * 2)}px`);
+      if (getComputedStyle(control).position === "static") control.style.position = "relative";
       control.classList.add("ripple-control");
     };
     const startHoverRipple = (event: PointerEvent) => {
@@ -193,6 +194,7 @@ export default function App() {
             <CartDrawer />
 
             <main className={announcementVisible ? "pt-8" : undefined}>
+              <Suspense fallback={<div className="min-h-[50vh] bg-cream" aria-label="Loading page" />}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/shop" element={<Shop />} />
@@ -216,6 +218,7 @@ export default function App() {
                 <Route path="/admin/storefront" element={<RequireAdmin><AdminStorefront /></RequireAdmin>} />
                 <Route path="/admin/promos" element={<RequireAdmin><AdminPromos /></RequireAdmin>} />
               </Routes>
+              </Suspense>
             </main>
 
             <WhatsAppButton />

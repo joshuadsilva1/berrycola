@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Plus, Minus, Trash2, Volume2, VolumeX, Printer, ArrowRight } from "lucide-react";
+import { X, Plus, Minus, Trash2, Volume2, VolumeX, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth, isProfileComplete } from "../context/AuthContext";
@@ -440,8 +440,7 @@ export default function CartDrawer() {
                     className="mt-2.5 w-full py-2.5 px-3 rounded-lg bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] hover:bg-[#b81d1d] active:translate-y-0.5 transition-all flex items-center justify-between gap-2 font-sans font-extrabold text-xs uppercase cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <Printer size={14} className="shrink-0" />
-                      Print Receipt & Checkout
+                      Checkout
                     </span>
                     <span className="inline-flex items-center gap-1 bg-[#1e1a18]/20 px-2 py-0.5 rounded text-[11px]">
                       ₹{subtotal.toLocaleString("en-IN")}

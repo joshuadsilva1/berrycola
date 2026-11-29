@@ -13,17 +13,44 @@ import NewsletterForm from "../components/NewsletterForm";
 import { useProducts } from "../hooks/useCatalog";
 import { fetchCategories, fetchStorefront, type StorefrontSettings } from "../lib/api";
 
-import skullDiceCharm from "../assets/charizard charm new.png";
-import gachaPouch from "../assets/gacha pouch.png";
-import batmanFairyCharm from "../assets/batman and batfairy.png";
-import lipbalmCharm from "../assets/lip bam charm.png";
-import batmanCharm from "../assets/fairy.png";
-
+import skullDiceCharm from "../assets/charizard charm new.webp";
+import gachaPouch from "../assets/gacha pouch.webp";
+import batmanFairyCharm from "../assets/batman and batfairy.webp";
+import lipbalmCharm from "../assets/lip bam charm.webp";
+import batmanCharm from "../assets/fairy.webp";
 const heroCharms = [
-  { image: gachaPouch, style: "top-[7%] left-[-3%] md:top-[8%] md:left-[6%]", size: 430, float: 4.5, tilt: -7 },
-  { image: batmanFairyCharm, style: "bottom-[10%] left-[-5%] md:bottom-auto md:top-[62%] md:left-[3%]", size: 450, float: 5.5, tilt: 5 },
-  { image: lipbalmCharm, style: "top-[7%] right-[-3%] md:top-[14%] md:right-[7%]", size: 400, float: 6, tilt: 6 },
-  { image: batmanCharm, style: "bottom-[10%] right-[-5%] md:bottom-auto md:top-[64%] md:right-[9%]", size: 310, float: 5, tilt: -4 },
+  {
+    image: gachaPouch,
+    to: "/product/test",
+    style: "top-[18%] left-[-6%] md:top-[12%] md:left-[6%]",
+    size: 430,
+    float: 4.5,
+    tilt: -7,
+  },
+  {
+    image: batmanFairyCharm,
+    to: "/product/batfairy-atoid-tin",
+    style: "top-[45%] left-1/2 -translate-x-1/2 md:translate-x-0 md:top-[62%] md:left-[3%]",
+    size: 450,
+    float: 5.5,
+    tilt: 5,
+  },
+  {
+    image: lipbalmCharm,
+    to: "/product/altoid-tins-pt-1",
+    style: "top-[18%] right-[-6%] md:top-[14%] md:right-[7%]",
+    size: 400,
+    float: 6,
+    tilt: 6,
+  },
+  {
+    image: batmanCharm,
+    to: "/product/test1",
+    style: "hidden md:block md:top-[64%] md:right-[9%]",
+    size: 310,
+    float: 5,
+    tilt: -4,
+  },
 ];
 
 const categoryCopy: Record<string, string> = {
@@ -60,36 +87,55 @@ export default function Home() {
 
   return (
     <div>
-      {/* HERO */}
-      <section className="relative min-h-[100svh] flex items-center overflow-hidden pt-20 md:min-h-screen">
-        <div className="absolute inset-0 -z-10" style={{ background: "radial-gradient(circle at 50% 20%, #fbe9e4 0%, #fffffe 55%)" }} />
-        {heroCharms.map((c, i) => (
-          <motion.div key={i} className={`absolute ${c.style}`} animate={{ y: [0, -18, 0], rotate: [0, 6, 0] }} transition={{ duration: c.float, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}>
-            <PaperCharm image={c.image} size={c.size} tilt={c.tilt} className="home-hero-charm" />
-          </motion.div>
-        ))}
+<section className="relative flex min-h-[72svh] flex-col justify-between overflow-hidden pt-24 pb-10 sm:min-h-[85svh] md:min-h-screen md:flex-row md:items-center md:py-0">
+  <div
+    className="absolute inset-0 -z-10"
+    style={{ background: "radial-gradient(circle at 50% 20%, #fbe9e4 0%, #fffffe 55%)" }}
+  />
+  {heroCharms.map((c, i) => (
+    <motion.div
+      key={i}
+      className={`pointer-events-auto z-20 absolute origin-center scale-300 md:scale-100 ${c.style}`}
+      animate={{ y: [0, -18, 0], rotate: [0, 6, 0] }}
+      transition={{ duration: c.float, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}
+    >
+      <Link
+        to={c.to}
+        aria-label="View product"
+        className="block cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
+      >
+        <PaperCharm image={c.image} size={c.size} tilt={c.tilt} className="home-hero-charm" />
+      </Link>
+    </motion.div>
+  ))}
 
-        <div className="relative z-10 mx-auto w-full max-w-4xl px-5 pt-20 text-center sm:px-6 sm:pt-16 md:pt-0">
-          <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-5 inline-block rounded-full border-2 border-[#1e1a18] bg-[#fbf5e9] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cola-red shadow-[0_2px_0_#1e1a18] sm:mb-6 sm:px-4 sm:text-xs sm:tracking-[0.22em]">
-            New Drop · {homeCategories[0] ?? "New Collection"}
-          </motion.span>
-          <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="font-display text-[clamp(2.35rem,9vw,3.75rem)] leading-[1.05] text-espresso sm:text-6xl md:text-7xl">
-            <span className="block whitespace-nowrap">big charms.</span>
-            <span className="block whitespace-nowrap text-cola-red">Big statements.</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.7 }} className="mx-auto mt-4 max-w-[34ch] text-base font-normal leading-relaxed text-espresso/65 text-balance sm:mt-6 sm:max-w-xl sm:text-lg">
-            Hand-finished charms designed to be clipped, swapped, and carried on everything, bags, belt loops, phones, keys. Build a lineup that's entirely, unmistakably yours.
-          </motion.p>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.7 }} className="mx-auto mt-6 grid max-w-[340px] grid-cols-2 items-center justify-center gap-3 sm:mt-10 sm:flex sm:max-w-none sm:flex-wrap sm:gap-4">
-            <Link to="/shop" data-ripple data-ripple-tone="red" className="group inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#1e1a18] bg-cola-red px-3 py-3 text-xs font-semibold tracking-wide text-[#fbf5e9] shadow-[0_4px_0_#1e1a18] transition-all hover:bg-[#b81d1d] hover:text-[#fbf5e9] active:translate-y-0.5 sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base">
-              Shop the Drop <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link to="/about" data-ripple data-ripple-tone="cream" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#1e1a18] bg-[#fbf5e9] px-3 py-3 text-xs font-semibold tracking-wide text-espresso shadow-[0_4px_0_#1e1a18] transition-all hover:text-[#fbf5e9] active:translate-y-0.5 sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base">
-              Our Story
-            </Link>
-          </motion.div>
-        </div>
-      </section>
+  {/* Spacer on mobile so charms sit nicely above the buttons, then buttons sit right at the bottom with no dead white space */}
+  <div className="relative z-30 mt-auto mx-auto w-full max-w-4xl px-5 text-center sm:px-6 md:my-auto">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.5, duration: 0.7 }}
+      className="mx-auto grid max-w-[340px] grid-cols-2 items-center justify-center gap-3 sm:flex sm:max-w-none sm:flex-wrap sm:gap-4"
+    >
+      <Link
+        to="/shop"
+        data-ripple
+        data-ripple-tone="red"
+        className="group inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#1e1a18] bg-cola-red px-3 py-3 text-xs font-semibold tracking-wide text-[#fbf5e9] shadow-[0_4px_0_#1e1a18] transition-all hover:bg-[#b81d1d] hover:text-[#fbf5e9] active:translate-y-0.5 sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base"
+      >
+        Shop the Drop <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+      </Link>
+      <Link
+        to="/about"
+        data-ripple
+        data-ripple-tone="cream"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#1e1a18] bg-[#fbf5e9] px-3 py-3 text-xs font-semibold tracking-wide text-espresso shadow-[0_4px_0_#1e1a18] transition-all hover:text-[#fbf5e9] active:translate-y-0.5 sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base"
+      >
+        Our Story
+      </Link>
+    </motion.div>
+  </div>
+</section>
 
 
 
@@ -121,7 +167,7 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <Reveal className="text-center mb-12">
               <p className="text-xs uppercase tracking-[0.25em] text-cola-red font-semibold mb-2">Explore</p>
-              <h2 className="font-display text-3xl sm:text-4xl text-espresso">Shop by Collection</h2>
+              <h2 className="font-display text-3xl sm:text-4xl text-espresso">Shop by Category</h2>
             </Reveal>
             <div className="flex flex-wrap justify-center gap-6">
               {homeCategories.map((cat, i) => {
@@ -131,39 +177,39 @@ export default function Home() {
 
   return (
     <Reveal key={cat} delay={i * 0.08} className="w-full sm:w-64 md:w-72">
-      <Link
-        to={`/shop?category=${encodeURIComponent(cat)}`}
-        className="group flex flex-col items-center justify-center text-center h-full bg-[#fbf5e9] hover:bg-cola-red border-2 border-[#1e1a18] shadow-[0_5px_0_#1e1a18] hover:-translate-y-0.5 active:translate-y-0.5 rounded-3xl p-7 transition-[background-color,color,transform] duration-150"
+  <Link
+    to={`/shop?category=${encodeURIComponent(cat)}`}
+    className="group flex flex-col items-center justify-center text-center p-4 transition-transform duration-150"
+  >
+    {coverValue && (
+      <motion.div
+        className="flex justify-center mb-4"
+        whileHover={{ scale: 1.06, rotate: -3 }}
+        transition={{ type: "spring", stiffness: 260 }}
       >
-        {coverValue && (
-          <motion.div
-            className="flex justify-center mb-4"
-            whileHover={{ scale: 1.06, rotate: -3 }}
-            transition={{ type: "spring", stiffness: 260 }}
-          >
-            {Icon ? (
-              <div className="w-20 h-20 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center text-espresso group-hover:bg-[#fbf5e9] group-hover:text-cola-red transition-colors duration-150">
-                <Icon size={32} />
-              </div>
-            ) : (
-              <div className="w-24 h-24 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center p-3 group-hover:bg-[#fbf5e9] transition-colors duration-150">
-                <img
-                  src={coverValue}
-                  alt={cat}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-            )}
-          </motion.div>
+        {Icon ? (
+          <div className="w-34 h-34 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center text-espresso group-hover:text-cola-red transition-colors duration-150">
+            <Icon size={36} />
+          </div>
+        ) : (
+          <div className="w-44 h-44 rounded-full bg-white border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] flex items-center justify-center overflow-hidden">
+            <img
+              src={coverValue}
+              alt={cat}
+              className="h-full w-full scale-[1.18] object-cover"
+            />
+          </div>
         )}
-        <h3 className="font-display text-xl text-espresso group-hover:text-cream transition-colors duration-150">
-          {cat}
-        </h3>
-        <p className="text-sm text-espresso/60 mt-1.5 group-hover:text-cream/85 transition-colors duration-150">
-          {copy}
-        </p>
-      </Link>
-    </Reveal>
+      </motion.div>
+    )}
+    <h3 className="font-display text-xl text-espresso group-hover:text-cola-red transition-colors duration-150">
+      {cat}
+    </h3>
+    <p className="text-sm text-espresso/60 mt-1.5">
+      {copy}
+    </p>
+  </Link>
+</Reveal>
   );
 })}
             </div>

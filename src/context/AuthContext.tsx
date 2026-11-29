@@ -29,6 +29,7 @@ export interface Profile {
   city?: string | null;
   state?: string | null;
   pincode?: string | null;
+  savedAddresses?: Array<{ id?: string; label?: string; address: string; city: string; state?: string; pincode: string; isDefault?: boolean }>;
   profileCompleted?: boolean;
   isAdmin: boolean;
 }

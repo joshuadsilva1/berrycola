@@ -15,7 +15,6 @@ const badgeStyles: Record<string, string> = {
 export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { addItem } = useCart();
   const [copied, setCopied] = useState(false);
-  const [isNonSquare, setIsNonSquare] = useState(false);
   const quickAddVariant = product.variants?.find((variant) => variant.inStock) ?? null;
   const canQuickAdd = product.inStock !== false && !(product.stockQuantity != null && product.stockQuantity <= 0) && (!product.variants?.length || Boolean(quickAddVariant));
 
@@ -67,15 +66,9 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
             <motion.img
               src={product.imageUrl}
               alt={product.name}
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                  setIsNonSquare(Math.abs(img.naturalWidth / img.naturalHeight - 1) > 0.08);
-                }
-              }}
               whileHover={{ scale: 1.05 }}
               transition={{ type: "spring", stiffness: 260, damping: 20 }}
-              className={`h-[88%] w-[88%] object-contain sm:h-full sm:w-full ${isNonSquare ? "" : "sm:object-cover"}`}
+              className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
             <motion.div

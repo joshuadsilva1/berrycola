@@ -134,7 +134,7 @@ export default function CategoriesTable({
                   NewCatIcon ? (
                     <NewCatIcon size={18} />
                   ) : (
-                    <img src={newCatVisual} alt="New category" className="w-full h-full object-contain p-1.5" />
+                    <img src={newCatVisual} alt="New category" className="h-full w-full scale-[1.2] object-cover" />
                   )
                 ) : (
                   <span className="text-[9px] text-espresso/45 font-semibold">None</span>
@@ -288,12 +288,12 @@ function CategoryRow({
       <tr className="border-b-2 border-[#1e1a18]/10 last:border-0 hover:bg-[#fbf5e9]/60 transition-colors group">
         <td className="p-3.5 align-middle">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-10 h-10 rounded-full bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] flex items-center justify-center text-espresso shrink-0">
+            <div className="relative w-10 h-10 overflow-hidden rounded-full bg-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] flex items-center justify-center text-espresso shrink-0">
               {visualValue ? (
                 Icon ? (
                   <Icon size={18} />
                 ) : (
-                  <img src={visualValue} alt={cat} className="w-full h-full object-contain p-1.5 rounded-full" />
+                  <img src={visualValue} alt={cat} className="h-full w-full scale-[1.2] object-cover rounded-full" />
                 )
               ) : (
                 <span className="text-[9px] text-espresso/45 font-semibold">None</span>

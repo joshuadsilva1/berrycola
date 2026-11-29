@@ -286,6 +286,7 @@ export interface ProfileUpdateInput {
   city: string;
   state?: string;
   pincode: string;
+  savedAddresses?: Array<{ id?: string; label?: string; address: string; city: string; state?: string; pincode: string; isDefault?: boolean }>;
 }
 
 export function updateMyProfile(payload: ProfileUpdateInput) {
@@ -656,7 +657,8 @@ export interface StaticDetailItem {
   id: string;
   icon: "Truck" | "ShieldCheck" | "RotateCcw" | "Clock" | "Sparkles";
   title: string;
-  description: string;
+  description?: string;
+  value?: string;
 }
 
 export interface ProductPageDetails {
@@ -671,7 +673,7 @@ export interface ProductPageDetails {
   shippingNote?: string;
   returnPolicy?: string;
   warrantyNote?: string;
-  customItems?: { title: string; value: string }[];
+  customItems?: Array<Partial<StaticDetailItem> & { title?: string; value?: string }>;
 }
 
 export interface StorefrontStats {
@@ -721,9 +723,20 @@ function normalizeStorefront(s: StorefrontSettings): StorefrontSettings {
 }
 
 // Public: Anyone can read the storefront settings (for the homepage)
+let storefrontCache: { value: StorefrontSettings; expiresAt: number } | null = null;
+let storefrontRequest: Promise<StorefrontSettings> | null = null;
 export async function fetchStorefront(): Promise<StorefrontSettings> {
-  const s = await request<StorefrontSettings>("/storefront");
-  return normalizeStorefront(s);
+  if (storefrontCache && storefrontCache.expiresAt > Date.now()) return storefrontCache.value;
+  if (!storefrontRequest) {
+    storefrontRequest = request<StorefrontSettings>("/storefront")
+      .then((settings) => normalizeStorefront(settings))
+      .then((settings) => {
+        storefrontCache = { value: settings, expiresAt: Date.now() + 30_000 };
+        return settings;
+      })
+      .finally(() => { storefrontRequest = null; });
+  }
+  return storefrontRequest;
 }
 
 // Admin: Only admins can save storefront settings
@@ -733,6 +746,7 @@ export async function updateStorefront(payload: Partial<StorefrontSettings>): Pr
     body: JSON.stringify(payload),
   });
   const normalized = normalizeStorefront(s);
+  storefrontCache = { value: normalized, expiresAt: Date.now() + 30_000 };
   window.dispatchEvent(new Event("bc-storefront-settings-updated"));
   return normalized;
 }

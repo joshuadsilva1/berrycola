@@ -70,7 +70,6 @@ body {
 /* Ripple feedback is limited to controls explicitly marked with data-ripple.
    Pointer coordinates are set by App.tsx. */
 .ripple-control {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
   transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;

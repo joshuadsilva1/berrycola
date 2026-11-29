@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail } from "lucide-react";
+import { Landmark, Mail, WalletCards } from "lucide-react";
 import logo from "../assets/berrycola-logo.jpg";
 import NewsletterForm from "./NewsletterForm";
 import { fetchCategories } from "../lib/api";
@@ -110,21 +110,14 @@ export default function Footer() {
       </div>
       <div className="border-t border-cream/20 px-5 py-5 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-cream/90" aria-label="Accepted payment methods">
+          <div className="flex flex-wrap items-center gap-2.5 text-cream/90" aria-label="Accepted payment methods">
             <span className="text-xs font-semibold text-cream/70">We accept</span>
-            <span className="font-display text-lg italic font-black tracking-tight" aria-label="Visa">VISA</span>
-            <span className="inline-flex items-center gap-1" aria-label="Mastercard">
-              <span className="relative inline-flex h-5 w-8 items-center">
-                <span className="absolute left-0 h-4 w-4 rounded-full bg-[#eb001b]" />
-                <span className="absolute left-2.5 h-4 w-4 rounded-full bg-[#f79e1b]/95" />
-              </span>
-            </span>
-            <span className="font-semibold tracking-tight" aria-label="Google Pay">
-              <span className="text-[#4285f4]">G</span><span className="text-[#ea4335]">Pay</span>
-            </span>
-            <span className="rounded border border-cream/50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">BHIM UPI</span>
-            <span className="text-xs font-semibold">Net Banking</span>
-            <span className="text-xs font-semibold">Wallet</span>
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Visa%20Inc.%20logo%20(2021%E2%80%93present).svg" alt="Visa" loading="lazy" decoding="async" className="h-7 w-auto max-w-[66px] object-contain" />
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mastercard%202019%20logo.svg" alt="Mastercard" loading="lazy" decoding="async" className="h-8 w-auto max-w-[48px] object-contain" />
+            <img src="https://developers.google.com/static/pay/api/images/brand-guidelines/google-pay-mark.png" alt="Google Pay" loading="lazy" decoding="async" className="h-7 w-auto max-w-[76px] object-contain" />
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/UPI%20logo.svg" alt="UPI" loading="lazy" decoding="async" className="h-7 w-auto max-w-[60px] object-contain" />
+            <span className="inline-flex h-8 items-center gap-1.5 rounded border border-white/25 px-2.5 text-[11px] font-semibold"><Landmark size={15} aria-hidden="true" />Net Banking</span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded border border-white/25 px-2.5 text-[11px] font-semibold"><WalletCards size={15} aria-hidden="true" />Wallet</span>
           </div>
           <p className="text-xs text-cream/60 sm:text-right">© {new Date().getFullYear()} Berry Cola. All rights reserved.</p>
         </div>

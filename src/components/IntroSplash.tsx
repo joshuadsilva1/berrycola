@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, type Transition } from "framer-motion";
-import canClosed from "../assets/coke-closed.png";
-import canOpened from "../assets/coke-opened.png";
+import canClosed from "../assets/coke-closed.webp";
+import canOpened from "../assets/coke-opened.webp";
 import popSound from "../assets/coke-opening.mp3";
-import fairyCharm from "../assets/charizard charm new.png";
-import batmanCharm from "../assets/batman and batfairy.png";
-import marlboroCharm from "../assets/gacha pouch.png";
-import skullDiceCharm from "../assets/lip bam charm.png";
+import fairyCharm from "../assets/charizard charm new.webp";
+import batmanCharm from "../assets/batman and batfairy.webp";
+import marlboroCharm from "../assets/gacha pouch.webp";
+import skullDiceCharm from "../assets/lip bam charm.webp";
 
 interface IntroSplashProps {
   onFinish: () => void;
@@ -187,14 +187,14 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none ${
         phase === "waiting" ? "cursor-pointer" : ""
       }`}
-      style={{ background: "linear-gradient(160deg, #3c2620 0%, #2a1a15 100%)" }}
+      style={{ background: "#fbf5e9" }}
       initial={{ clipPath: "circle(150% at 50% 50%)" }}
       animate={{ clipPath: phase === "exiting" ? "circle(0% at 50% 50%)" : "circle(150% at 50% 50%)" }}
       transition={{ duration: EXIT_MS / 1000, ease: [0.76, 0, 0.24, 1] }}
     >
       <audio ref={audioRef} src={popSound} preload="auto" />
 
-      <div className="relative flex items-center justify-center w-[380px] h-[480px] sm:w-[500px] sm:h-[430px]">
+      <div className="relative flex h-[min(110vw,480px)] w-[min(88vw,380px)] shrink-0 items-center justify-center sm:h-[430px] sm:w-[500px]">
         <motion.div
           className="relative w-full h-full z-10"
           style={{ transformOrigin: zoomed ? "50% 75%" : "50% 95%" }}
@@ -274,7 +274,7 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: [0.55, 1, 0.55], y: 0 }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="mt-6 text-sm uppercase tracking-[0.25em] text-cream/85 font-medium z-30"
+          className="z-30 mt-6 text-sm font-medium uppercase tracking-[0.25em] text-espresso/80"
         >
           Tap anywhere to start
         </motion.p>

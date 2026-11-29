@@ -26,8 +26,8 @@ export default function NewsletterForm({ variant = "dark" }: { variant?: "dark" 
   }
 
   return (
-    <div>
-      <form onSubmit={handleSubmit} className="flex">
+    <div className="w-full min-w-0">
+      <form onSubmit={handleSubmit} className="flex w-full min-w-0">
         <input
           type="email"
           required
@@ -36,16 +36,16 @@ export default function NewsletterForm({ variant = "dark" }: { variant?: "dark" 
           placeholder="you@email.com"
           className={
             variant === "dark"
-              ? "w-full bg-cream/10 border border-cream/20 rounded-l-full px-4 py-2.5 text-sm placeholder:text-cream/40 focus:outline-none focus:border-cola-red"
-              : "flex-1 bg-transparent px-5 py-3 text-espresso placeholder:text-espresso/40 focus:outline-none"
+              ? "w-full min-w-0 flex-1 bg-cream/10 border border-cream/20 rounded-l-full px-3 sm:px-4 py-2.5 text-sm placeholder:text-cream/40 focus:outline-none focus:border-cola-red"
+              : "w-full min-w-0 flex-1 bg-transparent px-3 sm:px-5 py-3 text-espresso placeholder:text-espresso/40 focus:outline-none"
           }
         />
         <button
           disabled={status === "loading"}
           className={
             variant === "dark"
-              ? "bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] px-4 rounded-r-full text-sm font-semibold hover:bg-cola-red-dark transition-colors disabled:opacity-60 cursor-pointer"
-              : "bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] active:translate-y-0.5 px-6 py-2.5 rounded-full font-semibold hover:bg-[#b81d1d] transition-all disabled:opacity-60 cursor-pointer"
+              ? "shrink-0 whitespace-nowrap bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] px-3 sm:px-4 rounded-r-full text-sm font-semibold hover:bg-cola-red-dark transition-colors disabled:opacity-60 cursor-pointer"
+              : "shrink-0 whitespace-nowrap bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] active:translate-y-0.5 px-3 sm:px-6 py-2.5 rounded-full font-semibold hover:bg-[#b81d1d] transition-all disabled:opacity-60 cursor-pointer"
           }
         >
           {status === "loading" ? "…" : variant === "dark" ? "Join" : "Subscribe"}

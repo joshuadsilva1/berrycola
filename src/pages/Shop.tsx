@@ -75,8 +75,8 @@ export default function Shop() {
         </Reveal>
 
         <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
-          <div className="flex flex-wrap items-end gap-5">
-            <button onClick={() => setCategory(null)} className="group flex flex-col items-center gap-2">
+          <div className="grid w-full grid-cols-3 items-end gap-x-3 gap-y-5 sm:flex sm:w-auto sm:flex-wrap sm:gap-x-5">
+            <button onClick={() => setCategory(null)} className="group flex w-full flex-col items-center gap-2 sm:w-auto">
               <span
                 className={`flex items-center justify-center w-14 h-14 rounded-full border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] group-active:translate-y-0.5 transition-all ${
                   !activeCategory
@@ -100,7 +100,7 @@ export default function Shop() {
                 <button
                   key={cat}
                   onClick={() => setCategory(cat)}
-                  className="group flex flex-col items-center gap-2"
+                  className="group flex w-full flex-col items-center gap-2 sm:w-auto"
                 >
                   {catVisual ? (
                     Icon ? (
@@ -115,7 +115,7 @@ export default function Shop() {
                       </span>
                     ) : (
                       <span
-                        className={`flex items-center justify-center w-14 h-14 rounded-full border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] group-active:translate-y-0.5 transition-all p-2.5 ${
+                        className={`flex items-center justify-center w-14 h-14 overflow-hidden rounded-full border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] group-active:translate-y-0.5 transition-all ${
                           isActive
                             ? "bg-cola-red text-[#fbf5e9] scale-105 group-hover:bg-[#fbf5e9]"
                             : "bg-[#fbf5e9] group-hover:bg-cola-red"
@@ -124,7 +124,7 @@ export default function Shop() {
                         <img
                           src={catVisual}
                           alt={cat}
-                          className="w-full h-full object-contain"
+                          className="h-full w-full scale-[1.2] object-cover"
                         />
                       </span>
                     )

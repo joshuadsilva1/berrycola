@@ -134,19 +134,19 @@ function ProductDetail({ product }: { product: ProductType }) {
     .slice(0, 4);
 
   // Resolve delivery window from product fields or admin storefront defaults
-  const minDays = product.deliveryMinDays ?? pageDetails?.defaultMinDays ?? null;
-  const maxDays = product.deliveryMaxDays ?? pageDetails?.defaultMaxDays ?? null;
-  const minDate = product.deliveryMinDate || pageDetails?.defaultMinDate || null;
-  const maxDate = product.deliveryMaxDate || pageDetails?.defaultMaxDate || null;
+  const minDays = product.deliveryMinDays ?? pageDetails?.defaultDeliveryMinDays ?? pageDetails?.defaultMinDays ?? null;
+  const maxDays = product.deliveryMaxDays ?? pageDetails?.defaultDeliveryMaxDays ?? pageDetails?.defaultMaxDays ?? null;
+  const minDate = product.deliveryMinDate || pageDetails?.defaultDeliveryMinDate || pageDetails?.defaultMinDate || null;
+  const maxDate = product.deliveryMaxDate || pageDetails?.defaultDeliveryMaxDate || pageDetails?.defaultMaxDate || null;
 
   const hasDeliveryDays = minDays !== null || maxDays !== null;
   const hasDeliveryDates = Boolean(minDate || maxDate);
   const shippingNote = pageDetails?.shippingNote?.trim() || "";
   const returnPolicy = pageDetails?.returnPolicy?.trim() || "";
   const warrantyNote = pageDetails?.warrantyNote?.trim() || "";
-  const customItems = (pageDetails?.customItems ?? []).filter(
-    (item) => item.title?.trim() || item.value?.trim(),
-  );
+  const customItems = (pageDetails?.customItems ?? [])
+    .map((item) => ({ ...item, value: item.value ?? item.description ?? "" }))
+    .filter((item) => item.title?.trim() || item.value.trim());
 
   const hasAnyStaticDetail =
     hasDeliveryDays ||
@@ -172,7 +172,7 @@ function ProductDetail({ product }: { product: ProductType }) {
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="sticky top-28 relative"
+            className="relative md:sticky md:top-28"
           >
             {product.badge && (
               <span className="absolute top-5 left-5 z-20 text-[11px] font-semibold uppercase  px-3 py-1.5 rounded-full bg-cola-red text-[#fbf5e9] border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18]">
