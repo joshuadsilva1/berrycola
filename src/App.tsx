@@ -84,6 +84,7 @@ function shouldShowIntro() {
 export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(shouldShowIntro);
   const [manualIntro, setManualIntro] = useState(false);
+  const [introReplayKey, setIntroReplayKey] = useState(0);
   const [storeConfig, setStoreConfig] = useState<any>(null);
 
   const unlockSound = () => {
@@ -182,6 +183,7 @@ export default function App() {
 
   const replayIntro = () => {
     setManualIntro(true);
+    setIntroReplayKey((key) => key + 1);
     setShowIntro(true);
   };
 
@@ -194,7 +196,7 @@ export default function App() {
         <CartProvider>
           <AnimatePresence>
             {showIntro && (
-              <IntroSplash onFinish={finishIntro} onUnlockSound={unlockSound} />
+              <IntroSplash key={introReplayKey} onFinish={finishIntro} onUnlockSound={unlockSound} />
             )}
           </AnimatePresence>
 
