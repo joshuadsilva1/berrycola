@@ -69,10 +69,21 @@ function ContentGuard({ storeConfig, children }: { storeConfig: any; children: R
   return <>{children}</>;
 }
 
-let introPlayedThisVisit = false;
+const INTRO_LAST_SHOWN_KEY = "bc-intro-last-shown";
+const INTRO_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+
+function shouldShowIntro() {
+  try {
+    const lastShown = Number(localStorage.getItem(INTRO_LAST_SHOWN_KEY) || 0);
+    return !lastShown || Date.now() - lastShown >= INTRO_COOLDOWN_MS;
+  } catch {
+    return true;
+  }
+}
 
 export default function App() {
-  const [showIntro, setShowIntro] = useState<boolean>(() => !introPlayedThisVisit);
+  const [showIntro, setShowIntro] = useState<boolean>(shouldShowIntro);
+  const [manualIntro, setManualIntro] = useState(false);
   const [storeConfig, setStoreConfig] = useState<any>(null);
 
   const unlockSound = () => {
@@ -94,18 +105,17 @@ export default function App() {
       // Ignore if AudioContext is unavailable
     }
     (window as any).__bcAudioUnlocked = true;
-    introPlayedThisVisit = true;
     window.dispatchEvent(new Event("bc-audio-unlocked"));
   };
 
   useEffect(() => {
+    if (!showIntro) return;
     try {
-      localStorage.removeItem("bc-intro-seen");
-      sessionStorage.removeItem("bc-intro-seen");
+      localStorage.setItem(INTRO_LAST_SHOWN_KEY, String(Date.now()));
     } catch {
-      // Ignore storage errors
+      // Splash still works when storage is unavailable.
     }
-  }, []);
+  }, [showIntro]);
 
   useEffect(() => {
     const findControl = (target: EventTarget | null) =>
@@ -155,8 +165,7 @@ export default function App() {
     const loadStorefront = () => {
       fetchStorefront().then((data) => {
         setStoreConfig(data);
-        if (showIntro && (data.splashEnabled === false || data.comingSoon)) {
-          introPlayedThisVisit = true;
+        if (showIntro && !manualIntro && data.splashEnabled === false) {
           setShowIntro(false);
         }
       }).catch((err) => console.error("Failed to load storefront config:", err));
@@ -164,11 +173,16 @@ export default function App() {
     loadStorefront();
     window.addEventListener("bc-storefront-settings-updated", loadStorefront);
     return () => window.removeEventListener("bc-storefront-settings-updated", loadStorefront);
-  }, [showIntro]);
+  }, [showIntro, manualIntro]);
 
   const finishIntro = () => {
-    introPlayedThisVisit = true;
     setShowIntro(false);
+    setManualIntro(false);
+  };
+
+  const replayIntro = () => {
+    setManualIntro(true);
+    setShowIntro(true);
   };
 
   const announcementMessages: string[] = storeConfig?.announcementMessages ?? [storeConfig?.announcementText ?? "New drop every Friday"];
@@ -180,7 +194,7 @@ export default function App() {
         <CartProvider>
           <AnimatePresence>
             {showIntro && (
-              <IntroSplash onFinish={finishIntro} onUnlockSound={unlockSound} />
+              <IntroSplash onFinish={finishIntro} onUnlockSound={unlockSound} startOnMount={!manualIntro} />
             )}
           </AnimatePresence>
 
@@ -222,7 +236,7 @@ export default function App() {
             </main>
 
             <WhatsAppButton />
-            <Footer />
+            <Footer onReplayIntro={replayIntro} />
           </ContentGuard>
         </CartProvider>
       </OrderUpdatesProvider>

@@ -115,7 +115,7 @@ export default function Home() {
               <p className="text-xs uppercase tracking-[0.25em] text-cola-red font-semibold mb-2">Explore</p>
               <h2 className="font-display text-3xl sm:text-4xl text-espresso">Shop by Category</h2>
             </Reveal>
-            <div className="flex flex-wrap justify-center gap-6">
+            <div className="grid grid-cols-3 gap-x-2 gap-y-8 sm:flex sm:flex-wrap sm:justify-center sm:gap-6">
               {homeCategories.map((cat, i) => {
   const coverValue = storefront?.categoryImages?.[cat];
   const Icon = getCategoryIconComponent(coverValue);
@@ -125,20 +125,21 @@ export default function Home() {
     <Reveal key={cat} delay={i * 0.08} className="w-full sm:w-64 md:w-72">
   <Link
     to={`/shop?category=${encodeURIComponent(cat)}`}
-    className="group flex flex-col items-center justify-center text-center p-4 transition-transform duration-150"
+    className="group flex h-full flex-col items-center justify-start text-center p-1.5 transition-transform duration-150 sm:p-4"
   >
     {coverValue && (
       <motion.div
-        className="flex justify-center mb-4"
-        whileHover={{ scale: 1.06, rotate: -3 }}
-        transition={{ type: "spring", stiffness: 260 }}
+        className={`flex justify-center mb-4 ${Icon ? "" : "category-dangle"}`}
+        style={!Icon ? { animationDelay: `${i * -0.24}s` } : undefined}
+        whileHover={{ scale: 1.04 }}
+        transition={{ type: "spring", stiffness: 260, damping: 22 }}
       >
         {Icon ? (
-          <div className="flex h-34 w-34 items-center justify-center rounded-full border-2 border-[#1e1a18] bg-white text-espresso shadow-[0_3px_0_#1e1a18] transition-colors duration-150 group-hover:text-cola-red">
-            <Icon size={36} />
+          <div className="flex h-[min(26vw,11rem)] w-[min(26vw,11rem)] items-center justify-center rounded-full border-2 border-[#1e1a18] bg-white text-espresso shadow-[0_3px_0_#1e1a18] transition-colors duration-150 group-hover:text-cola-red">
+            <Icon className="h-[35%] w-[35%]" />
           </div>
         ) : (
-          <div className="flex h-44 w-44 items-center justify-center">
+          <div className="flex aspect-square w-full max-w-[11rem] items-center justify-center">
             <img
               src={coverValue}
               alt={cat}
@@ -148,10 +149,10 @@ export default function Home() {
         )}
       </motion.div>
     )}
-    <h3 className="font-display text-xl text-espresso group-hover:text-cola-red transition-colors duration-150">
+    <h3 className="line-clamp-2 font-display text-[11px] leading-tight text-espresso group-hover:text-cola-red transition-colors duration-150 sm:text-xl">
       {cat}
     </h3>
-    <p className="text-sm text-espresso/60 mt-1.5">
+    <p className="mt-1.5 hidden text-sm text-espresso/60 sm:block">
       {copy}
     </p>
   </Link>

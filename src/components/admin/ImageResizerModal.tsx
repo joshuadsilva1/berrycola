@@ -24,12 +24,14 @@ type DragHandle = "move" | "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 export default function ImageResizerModal({
   imageSrc,
   initialPreset = "1:1",
+  fixedAspectRatio,
   initialBgFill = "#fbf5e9",
   onCancel,
   onApply,
 }: {
   imageSrc: string;
   initialPreset?: AspectPreset;
+  fixedAspectRatio?: number;
   initialBgFill?: "transparent" | "#fbf5e9" | "#ffffff";
   onCancel: () => void;
   onApply: (file: File) => Promise<void> | void;
@@ -40,7 +42,7 @@ export default function ImageResizerModal({
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number }>({ w: 1000, h: 1000 });
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [preset, setPreset] = useState<AspectPreset>(initialPreset);
+  const [preset, setPreset] = useState<AspectPreset>(fixedAspectRatio ? "16:9" : initialPreset);
   const [box, setBox] = useState<CropBox>({ x: 0, y: 0, w: 1, h: 1 });
   const [imageScale, setImageScale] = useState<number>(1); // 0.5 to 1.5 (allows padding/shrinking image inside crop)
   const [bgFill, setBgFill] = useState<"transparent" | "#fbf5e9" | "#ffffff">(initialBgFill);
@@ -92,13 +94,13 @@ export default function ImageResizerModal({
     setLoaded(true);
     setLoadError(null);
     const chosen = PRESETS.find((p) => p.id === preset);
-    setBox(computePresetBox(chosen?.ratio ?? null, nw, nh));
+    setBox(computePresetBox(fixedAspectRatio ?? chosen?.ratio ?? null, nw, nh));
   };
 
   const applyPreset = (nextPreset: AspectPreset) => {
     setPreset(nextPreset);
     const chosen = PRESETS.find((p) => p.id === nextPreset);
-    setBox(computePresetBox(chosen?.ratio ?? null, naturalSize.w, naturalSize.h));
+    setBox(computePresetBox(fixedAspectRatio ?? chosen?.ratio ?? null, naturalSize.w, naturalSize.h));
   };
 
   const handlePointerDown = (e: React.PointerEvent, handle: DragHandle) => {
@@ -127,7 +129,7 @@ export default function ImageResizerModal({
     const MIN_SIZE = 0.08;
 
     const chosen = PRESETS.find((p) => p.id === preset);
-    const targetRatio = chosen?.ratio ?? null;
+    const targetRatio = fixedAspectRatio ?? chosen?.ratio ?? null;
     const imgRatio = naturalSize.w / naturalSize.h;
     const normRatio = targetRatio ? targetRatio / imgRatio : null; // w / h in normalized space
 
@@ -317,7 +319,7 @@ export default function ImageResizerModal({
             <div>
               <h3 className="font-display text-xl text-espresso">Resize & Crop Image</h3>
               <p className="text-xs text-espresso/60">
-                Choose a preset ratio (1:1, 9:16, etc.) or Free ratio and drag handles to resize.
+                {fixedAspectRatio ? "Crop and zoom the slide. Homepage slides stay 16:9." : "Choose a crop ratio, then drag the image and handles to frame it."}
               </p>
             </div>
           </div>
@@ -334,29 +336,27 @@ export default function ImageResizerModal({
 
         {/* Aspect Ratio Preset Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase  text-espresso/55 mr-1">
-            Ratio:
-          </span>
-          {PRESETS.map((p) => {
-            const active = preset === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-1.5 ${
-                  active
-                    ? "bg-cola-red text-[#fbf5e9]"
-                    : "bg-[#fbf5e9] text-espresso hover:text-cola-red"
-                }`}
-              >
-                <span>{p.label}</span>
-                <span className={`text-[10px] ${active ? "text-[#fbf5e9]/80" : "text-espresso/45"}`}>
-                  ({p.hint})
-                </span>
-              </button>
-            );
-          })}
+          {fixedAspectRatio ? (
+            <span className="rounded-full border border-espresso/15 bg-cream px-3 py-1.5 text-xs font-semibold text-espresso/65">Crop ratio · 16:9</span>
+          ) : (
+            <>
+              <span className="text-xs font-semibold uppercase text-espresso/55 mr-1">Ratio:</span>
+              {PRESETS.map((p) => {
+                const active = preset === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-1.5 ${active ? "bg-cola-red text-[#fbf5e9]" : "bg-[#fbf5e9] text-espresso hover:text-cola-red"}`}
+                  >
+                    <span>{p.label}</span>
+                    <span className={`text-[10px] ${active ? "text-[#fbf5e9]/80" : "text-espresso/45"}`}>( {p.hint} )</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
 
           <button
             type="button"

@@ -11,6 +11,7 @@ import skullDiceCharm from "../assets/lip bam charm.webp";
 interface IntroSplashProps {
   onFinish: () => void;
   onUnlockSound?: () => void;
+  startOnMount?: boolean;
 }
 
 type Phase = "waiting" | "shaking" | "opened" | "zooming" | "exiting";
@@ -42,31 +43,31 @@ const POP_CHARMS = [
   {
     id: "fairy-left",
     src: fairyCharm,
-    size: 135,
-    midX: -110,
-    endX: -215,
-    peakY: -195,
-    endY: -95,
+    size: 126,
+    midX: -145,
+    endX: -280,
+    peakY: -185,
+    endY: -85,
     rotate: -26,
     delay: 0.0,
   },
   {
     id: "skull-mid-left",
     src: skullDiceCharm,
-    size: 145,
-    midX: -55,
-    endX: -105,
-    peakY: -230,
-    endY: -165,
+    size: 118,
+    midX: -75,
+    endX: -150,
+    peakY: -225,
+    endY: -160,
     rotate: -14,
     delay: 0.04,
   },
   {
     id: "marlboro-mid-right",
     src: marlboroCharm,
-    size: 140,
-    midX: 55,
-    endX: 110,
+    size: 122,
+    midX: 75,
+    endX: 150,
     peakY: -225,
     endY: -160,
     rotate: 18,
@@ -75,11 +76,11 @@ const POP_CHARMS = [
   {
     id: "batman-right",
     src: batmanCharm,
-    size: 135,
-    midX: 115,
-    endX: 220,
-    peakY: -190,
-    endY: -90,
+    size: 126,
+    midX: 145,
+    endX: 280,
+    peakY: -185,
+    endY: -85,
     rotate: 28,
     delay: 0.06,
   },
@@ -103,42 +104,48 @@ const FLOATING_CHARMS = [
   { src: skullDiceCharm, label: "lip balm", className: "bottom-[4%] right-[2%] -rotate-6", delay: 1.9 },
 ];
 
-export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProps) {
+export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = true }: IntroSplashProps) {
   const [phase, setPhase] = useState<Phase>("waiting");
+  const [showPrompt, setShowPrompt] = useState(true);
+  const [spreadScale, setSpreadScale] = useState(1);
+  const [desktopSpread, setDesktopSpread] = useState(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const popBufferRef = useRef<AudioBuffer | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const promptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finished = useRef(false);
+  const started = useRef(false);
 
   useEffect(() => {
-    return () => timers.current.forEach(clearTimeout);
+    const updateSpread = () => {
+      setSpreadScale(Math.min(1, Math.max(0.3, (window.innerWidth - 48) / 720)));
+      setDesktopSpread(window.innerWidth >= 768 ? Math.min(1.65, window.innerWidth / 900) : 1);
+    };
+    updateSpread();
+    window.addEventListener("resize", updateSpread);
+    return () => {
+      timers.current.forEach(clearTimeout);
+      if (promptTimer.current) clearTimeout(promptTimer.current);
+      window.removeEventListener("resize", updateSpread);
+    };
   }, []);
 
   const startSplash = () => {
-    if (phase !== "waiting") return;
-    onUnlockSound?.();
-
-    // Prime the audio element inside the direct user click handler so Safari/Chrome
-    // allow playing it 1.55s later when the can pops open.
-    const el = audioRef.current;
-    if (el) {
-      el.muted = true;
-      el.play()
-        .then(() => {
-          el.pause();
-          el.currentTime = 0;
-          el.muted = false;
-        })
-        .catch(() => {
-          el.muted = false;
-        });
-    }
+    if (phase !== "waiting" || started.current) return;
+    started.current = true;
 
     setPhase("shaking");
 
     timers.current.push(
       setTimeout(() => {
         setPhase("opened");
-        if (audioRef.current) {
+        const ctx: AudioContext | undefined = (window as any).__bcSharedAudioCtx;
+        if (ctx && popBufferRef.current && ctx.state === "running") {
+          const source = ctx.createBufferSource();
+          source.buffer = popBufferRef.current;
+          source.connect(ctx.destination);
+          source.start(0);
+        } else if (audioRef.current) {
           audioRef.current.currentTime = 0;
           audioRef.current.muted = false;
           audioRef.current.play().catch(() => {});
@@ -148,6 +155,27 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
       setTimeout(() => setPhase("exiting"), SHAKE_MS + POP_MS + ZOOM_MS),
       setTimeout(() => finish(), SHAKE_MS + POP_MS + ZOOM_MS + EXIT_MS)
     );
+  };
+
+  useEffect(() => {
+    if (!startOnMount) return;
+    const timer = window.setTimeout(() => startSplash(), 450);
+    return () => window.clearTimeout(timer);
+  }, [startOnMount]);
+
+  const handleSplashClick = () => {
+    onUnlockSound?.();
+    const ctx: AudioContext | undefined = (window as any).__bcSharedAudioCtx;
+    if (ctx && !popBufferRef.current) {
+      fetch(popSound)
+        .then((response) => response.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => { popBufferRef.current = buffer; })
+        .catch(() => {});
+    }
+    if (promptTimer.current) clearTimeout(promptTimer.current);
+    promptTimer.current = setTimeout(() => setShowPrompt(false), 2000);
+    if (phase === "waiting") startSplash();
   };
 
   const finish = () => {
@@ -190,10 +218,8 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
 
   return (
     <motion.div
-      onClick={phase === "waiting" ? startSplash : undefined}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none ${
-        phase === "waiting" ? "cursor-pointer" : ""
-      }`}
+      onClick={handleSplashClick}
+      className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden select-none"
       style={{ background: "#fbf5e9" }}
       initial={{ clipPath: "circle(150% at 50% 50%)" }}
       animate={{ clipPath: phase === "exiting" ? "circle(0% at 50% 50%)" : "circle(150% at 50% 50%)" }}
@@ -234,7 +260,7 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
           />
         ))}
 
-        {!opened && FLOATING_CHARMS.slice(0, 3).map((charm) => (
+        {!opened && FLOATING_CHARMS.map((charm) => (
           <motion.img
             key={`mobile-${charm.label}`}
             src={charm.src}
@@ -248,50 +274,55 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
 
         {/* Charms & Fizz Erupting Out of the Can Opening on Pop (z-30 so always visible in front of can) */}
         {opened && (
-          <div className="absolute pointer-events-none z-30" style={{ left: "50%", top: "24%" }}>
+        <div className="absolute pointer-events-none z-30" style={{ left: "50%", top: "24%" }}>
             {fizzBubbles.map((b) => (
               <motion.span
                 key={b.id}
                 className="absolute rounded-full bg-cream/85"
-                style={{ width: 9 * b.scale, height: 9 * b.scale }}
+                style={{ width: 9 * b.scale * spreadScale, height: 9 * b.scale * spreadScale }}
                 initial={{ opacity: 0, x: 0, y: 0 }}
-                animate={{ opacity: [0, 1, 0], x: b.x, y: b.y }}
+                animate={{ opacity: [0, 1, 0], x: b.x * spreadScale, y: b.y * spreadScale }}
                 transition={{ duration: 1.1, delay: b.delay, ease: "easeOut" }}
               />
             ))}
 
             {POP_CHARMS.map((charm) => (
-              <motion.img
-                key={charm.id}
-                src={charm.src}
-                alt=""
-                style={{
-                  width: charm.size,
-                  height: charm.size,
-                  marginLeft: -charm.size / 2,
-                  marginTop: -charm.size / 2,
-                }}
-                className="absolute object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
-                initial={{ opacity: 0, x: 0, y: 30, scale: 0.1, rotate: 0 }}
-                animate={{
-                  opacity: [0, 1, 1],
-                  x: [0, charm.midX, charm.endX],
-                  y: [30, charm.peakY, charm.endY],
-                  scale: [0.1, 1.18, 1.0],
-                  rotate: [0, charm.rotate * 0.65, charm.rotate],
-                }}
-                transition={{
-                  duration: 1.15,
-                  delay: charm.delay,
-                  times: [0, 0.48, 1],
-                  ease: "easeOut",
-                }}
-              />
+              (() => {
+                const size = charm.size * spreadScale;
+                return (
+                  <motion.img
+                    key={charm.id}
+                    src={charm.src}
+                    alt=""
+                    style={{
+                      width: size,
+                      height: size,
+                      marginLeft: -size / 2,
+                      marginTop: -size / 2,
+                    }}
+                    className="absolute object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+                    initial={{ opacity: 0, x: 0, y: 30 * spreadScale, scale: 0.1, rotate: 0 }}
+                    animate={{
+                      opacity: [0, 1, 1],
+                      x: [0, charm.midX * spreadScale * desktopSpread, charm.endX * spreadScale * desktopSpread],
+                      y: [30 * spreadScale, charm.peakY * spreadScale, charm.endY * spreadScale],
+                      scale: [0.1, 1.18, 1.0],
+                      rotate: [0, charm.rotate * 0.65, charm.rotate],
+                    }}
+                    transition={{
+                      duration: 1.15,
+                      delay: charm.delay,
+                      times: [0, 0.48, 1],
+                      ease: "easeOut",
+                    }}
+                  />
+                );
+              })()
             ))}
 
             <motion.span
               className="absolute rounded-full border-2"
-              style={{ borderColor: "#fffffe", width: 26, height: 26, left: -13, top: -13 }}
+              style={{ borderColor: "#fffffe", width: 26 * spreadScale, height: 26 * spreadScale, left: -13 * spreadScale, top: -13 * spreadScale }}
               initial={{ scale: 0.4, opacity: 0.9 }}
               animate={{ scale: 14, opacity: 0 }}
               transition={{ duration: 0.75, ease: "easeOut" }}
@@ -300,15 +331,10 @@ export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProp
         )}
       </div>
 
-      {phase === "waiting" && (
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: [0.55, 1, 0.55], y: 0 }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="z-30 mt-6 text-sm font-medium uppercase tracking-[0.25em] text-espresso/80"
-        >
-          Tap anywhere to start
-        </motion.p>
+      {showPrompt && phase !== "exiting" && (
+        <p className="z-30 mt-6 font-sans text-sm font-medium uppercase tracking-[0.25em] text-espresso/80">
+          Tap anywhere to hear the pop
+        </p>
       )}
     </motion.div>
   );

@@ -106,7 +106,7 @@ export default function AdminAnalytics() {
   const p = report?.previous;
 
   return (
-    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-7xl mx-auto">
+    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-6xl mx-auto">
       <AdminNav />
 
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">

@@ -8,6 +8,7 @@ import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useOrderUpdates } from "../context/OrderUpdatesContext";
 import { fetchCategories } from "../lib/api";
+import SiteSearch from "./SiteSearch";
 
 const NAV_LINKS = [
   { label: "Shop", href: "/shop" },
@@ -18,6 +19,7 @@ const NAV_LINKS = [
 export default function Navbar({ announcementVisible = false }: { announcementVisible?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const { count, openCart } = useCart();
   const { firebaseUser, profile } = useAuth();
@@ -35,7 +37,27 @@ export default function Navbar({ announcementVisible = false }: { announcementVi
     fetchCategories().then(setCategories).catch(console.error);
   }, []);
 
-  useEffect(() => setMenuOpen(false), [location]);
+  useEffect(() => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isTyping = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (isTyping) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      } else if (event.key === "/") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
 
   return (
     <>
@@ -85,9 +107,12 @@ export default function Navbar({ announcementVisible = false }: { announcementVi
           <div className="flex items-center gap-3">
             <button
               aria-label="Search"
+              aria-haspopup="dialog"
+              aria-expanded={searchOpen}
               data-ripple
               data-ripple-tone="red"
-              className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full bg-cola-red border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] active:translate-y-0.5 text-[#fbf5e9] hover:text-black transition-all"
+              onClick={() => setSearchOpen(true)}
+              className="flex w-9 h-9 items-center justify-center rounded-full bg-cola-red border-2 border-[#1e1a18] shadow-[0_3px_0_#1e1a18] active:translate-y-0.5 text-[#fbf5e9] hover:text-black transition-all"
             >
               <Search size={17} />
             </button>
@@ -124,7 +149,7 @@ export default function Navbar({ announcementVisible = false }: { announcementVi
             >
               <span
                 aria-hidden="true"
-                className="h-[18px] w-[18px] bg-[#fbf5e9] transition-colors"
+                className="h-[18px] w-[18px] bg-[#fbf5e9] transition-colors group-hover:bg-cola-red"
                 style={{
                   maskImage: `url(${shoppingCart})`,
                   WebkitMaskImage: `url(${shoppingCart})`,
@@ -227,6 +252,7 @@ export default function Navbar({ announcementVisible = false }: { announcementVi
           </motion.div>
         )}
       </AnimatePresence>
+      <SiteSearch open={searchOpen} categories={categories} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

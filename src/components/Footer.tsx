@@ -17,7 +17,7 @@ const INSTAGRAM =
   "M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85C2.38 3.9 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16Zm0 3.78a5.06 5.06 0 1 0 0 10.12 5.06 5.06 0 0 0 0-10.12Zm0 8.34a3.28 3.28 0 1 1 0-6.56 3.28 3.28 0 0 1 0 6.56Zm5.26-8.54a1.18 1.18 0 1 1-2.36 0 1.18 1.18 0 0 1 2.36 0Z";
 const PINTEREST = "M12 2a10 10 0 0 0-3.64 19.31c-.02-.78 0-1.72.2-2.57l1.43-6.05s-.36-.72-.36-1.78c0-1.66.96-2.9 2.16-2.9 1.02 0 1.5.77 1.5 1.7 0 1.04-.66 2.6-1 4.05-.28 1.21.6 2.2 1.8 2.2 2.16 0 3.83-2.28 3.83-5.57 0-2.91-2.1-4.95-5.1-4.95-3.48 0-5.52 2.61-5.52 5.31 0 1.05.4 2.18.91 2.8.1.12.12.23.09.35l-.34 1.38c-.05.22-.18.27-.41.16-1.52-.71-2.47-2.94-2.47-4.73 0-3.85 2.8-7.38 8.08-7.38 4.24 0 7.54 3.02 7.54 7.06 0 4.21-2.65 7.6-6.34 7.6-1.24 0-2.4-.65-2.8-1.42l-.77 2.92c-.28 1.07-1.04 2.42-1.55 3.24A10 10 0 1 0 12 2Z";
 
-export default function Footer() {
+export default function Footer({ onReplayIntro }: { onReplayIntro?: () => void }) {
   const [shopCategories, setShopCategories] = useState<string[]>(["Bag Charms", "Charm Tins"]);
 
   useEffect(() => {
@@ -42,6 +42,11 @@ export default function Footer() {
             Small charms. Big statements. Designed and stacked for the ones who
             build their own story.
           </p>
+          {onReplayIntro && (
+            <button type="button" onClick={onReplayIntro} className="mt-3 text-left text-xs text-cream/70 underline decoration-cream/35 underline-offset-4 transition-colors hover:text-white">
+              Replay the BerryCola splash
+            </button>
+          )}
           <div className="flex gap-3 mt-5">
             <a
               href="https://www.instagram.com/berrycolastore/"

@@ -81,7 +81,7 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
           )}
 
           {!canQuickAdd && (
-            <span className="absolute top-3.5 left-3.5 text-[10px] font-semibold uppercase tracking-wide bg-espresso text-cream px-2.5 py-1 rounded-full border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] z-10">
+            <span className={`absolute left-3.5 text-[10px] font-semibold uppercase tracking-wide bg-espresso text-cream px-2.5 py-1 rounded-full border-2 border-[#1e1a18] shadow-[0_2px_0_#1e1a18] z-10 ${product.badge ? "top-[3.25rem]" : "top-3.5"}`}>
               Sold out
             </span>
           )}

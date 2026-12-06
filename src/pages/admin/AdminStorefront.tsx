@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUp, Check, Crop as CropIcon, ImagePlus, Plus, Save, Tra
 import AdminNav from "../../components/AdminNav";
 import CategoriesTable from "../../components/admin/CategoriesTable";
 import ImageResizerModal from "../../components/admin/ImageResizerModal";
-import type { AspectPreset } from "../../components/admin/ImageResizerModal";
 import ProductPageDetailsEditor from "../../components/admin/ProductPageDetailsEditor";
 import Pagination from "../../components/Pagination";
 import {
@@ -17,22 +16,6 @@ import {
 const inputClass =
   "w-full border-2 border-[#1e1a18] rounded-xl px-3.5 py-2.5 text-sm bg-white text-espresso focus:outline-none focus:border-cola-red placeholder:text-espresso/40";
 
-function presetForAspect(ratio: number | undefined): AspectPreset {
-  if (!ratio || !Number.isFinite(ratio)) return "free";
-  const presets: Array<{ id: AspectPreset; ratio: number }> = [
-    { id: "1:1", ratio: 1 },
-    { id: "9:16", ratio: 9 / 16 },
-    { id: "4:5", ratio: 4 / 5 },
-    { id: "16:9", ratio: 16 / 9 },
-  ];
-  const closest = presets.reduce((best, candidate) =>
-    Math.abs(Math.log(candidate.ratio / ratio)) < Math.abs(Math.log(best.ratio / ratio))
-      ? candidate
-      : best,
-  );
-  return Math.abs(Math.log(closest.ratio / ratio)) < 0.04 ? closest.id : "free";
-}
-
 export default function AdminStorefront() {
   const [settings, setSettings] = useState<StorefrontSettings | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +23,6 @@ export default function AdminStorefront() {
   const [uploadingUrl, setUploadingUrl] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [resizingSlideIdx, setResizingSlideIdx] = useState<number | null>(null);
-  const [slideRatios, setSlideRatios] = useState<Record<string, number>>({});
   const [slidePage, setSlidePage] = useState(1);
   const slidesPerPage = 10;
 
@@ -78,7 +60,7 @@ export default function AdminStorefront() {
 
   if (!settings) {
     return (
-      <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-5xl mx-auto text-espresso/50 text-sm">
+      <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-6xl mx-auto text-espresso/50 text-sm">
         <AdminNav />
         <div className="p-8 text-center">Loading storefront settings...</div>
       </div>
@@ -104,12 +86,6 @@ export default function AdminStorefront() {
     const next = [...settings.sliderSlides];
     next[index] = { ...next[index], ...patch };
     setSettings({ ...settings, sliderSlides: next });
-  };
-
-  const recordSlideRatio = (url: string, image: HTMLImageElement) => {
-    if (!image.naturalWidth || !image.naturalHeight) return;
-    const ratio = image.naturalWidth / image.naturalHeight;
-    setSlideRatios((current) => current[url] === ratio ? current : { ...current, [url]: ratio });
   };
 
   const uploadStoryImages = async (files: File[]) => {
@@ -194,7 +170,7 @@ export default function AdminStorefront() {
   };
 
   return (
-    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-5xl mx-auto">
+    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-6xl mx-auto">
       <AdminNav />
 
       <div className="flex flex-col gap-8">
@@ -415,8 +391,8 @@ export default function AdminStorefront() {
                     }}
                     className="relative max-h-48 rounded-xl overflow-hidden border-2 border-dashed border-[#1e1a18] bg-[#fbf5e9] flex items-center justify-center cursor-pointer hover:border-cola-red transition-colors shadow-inner"
                     style={{
-                      width: (slideRatios[slide.imageUrl] ?? 16 / 9) < 1 ? "6rem" : "9rem",
-                      aspectRatio: String(slideRatios[slide.imageUrl] ?? 16 / 9),
+                      width: "9rem",
+                      aspectRatio: "16 / 9",
                     }}
                     title="Click or drag & drop slide image"
                   >
@@ -424,7 +400,6 @@ export default function AdminStorefront() {
                       <img
                         src={slide.imageUrl}
                         alt="Slide preview"
-                        onLoad={(event) => recordSlideRatio(slide.imageUrl, event.currentTarget)}
                         className="h-full w-full object-contain"
                       />
                     ) : (
@@ -455,7 +430,7 @@ export default function AdminStorefront() {
                       onClick={() => setResizingSlideIdx(i)}
                       className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-cola-red border-2 border-[#1e1a18] shadow-[0_1.5px_0_#1e1a18] text-[10px] font-bold text-white hover:bg-black cursor-pointer"
                     >
-                      <CropIcon size={11} /> Resize
+                      <CropIcon size={11} /> Crop / Zoom
                     </button>
                   )}
                 </div>
@@ -585,7 +560,8 @@ export default function AdminStorefront() {
       {resizingSlideIdx !== null && settings.sliderSlides[resizingSlideIdx]?.imageUrl && (
         <ImageResizerModal
           imageSrc={settings.sliderSlides[resizingSlideIdx].imageUrl}
-          initialPreset={presetForAspect(slideRatios[settings.sliderSlides[resizingSlideIdx].imageUrl])}
+          initialPreset="16:9"
+          fixedAspectRatio={16 / 9}
           onCancel={() => setResizingSlideIdx(null)}
           onApply={async (resizedFile) => {
             const idx = resizingSlideIdx;
@@ -596,6 +572,7 @@ export default function AdminStorefront() {
           }}
         />
       )}
+
     </div>
   );
 }

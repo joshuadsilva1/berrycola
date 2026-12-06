@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+
 interface AnnouncementBannerProps {
   visible: boolean;
   messages: string[];
@@ -5,6 +7,29 @@ interface AnnouncementBannerProps {
 
 export default function AnnouncementBanner({ visible, messages }: AnnouncementBannerProps) {
   const content = messages.map((message) => message.trim()).filter(Boolean);
+  const contentKey = content.join("\n");
+  const groupRef = useRef<HTMLSpanElement | null>(null);
+  const [copyCount, setCopyCount] = useState(2);
+  const [loopWidth, setLoopWidth] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const width = groupRef.current?.getBoundingClientRect().width ?? 0;
+      if (!width) return;
+      setLoopWidth(width);
+      setCopyCount(Math.max(2, Math.ceil(window.innerWidth / width) + 1));
+    };
+
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (groupRef.current) observer?.observe(groupRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [contentKey, visible]);
+
   if (!visible || content.length === 0) return null;
 
   return (
@@ -13,9 +38,12 @@ export default function AnnouncementBanner({ visible, messages }: AnnouncementBa
       role="region"
       aria-label="Store announcement"
     >
-      <div className="announcement-track flex h-full w-max items-center whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] sm:text-[11px]">
-        {[0, 1].map((copy) => (
-          <span key={copy} aria-hidden={copy === 1} className="inline-flex shrink-0 items-center">
+      <div
+        className="announcement-track flex h-full w-max items-center whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] sm:text-[11px]"
+        style={{ "--announcement-loop-width": `${loopWidth}px` } as CSSProperties}
+      >
+        {Array.from({ length: copyCount }, (_, copy) => (
+          <span key={copy} ref={copy === 0 ? groupRef : undefined} aria-hidden={copy > 0} className="inline-flex shrink-0 items-center">
             {content.map((message, index) => (
               <span key={`${copy}-${index}`} className="inline-flex items-center">
                 <span className="px-8">{message}</span>

@@ -27,6 +27,22 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+.category-dangle {
+  position: relative;
+  transform-origin: 50% 0;
+  animation: category-dangle 3.2s ease-in-out infinite;
+}
+
+@keyframes category-dangle {
+  0%, 100% { rotate: -2deg; }
+  50% { rotate: 2deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-dangle { animation: none; }
 }
 
 body {
@@ -151,7 +167,7 @@ body {
 
 @keyframes announcement-scroll {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to { transform: translateX(calc(0px - var(--announcement-loop-width, 50%))); }
 }
 
 @media (prefers-reduced-motion: reduce) {

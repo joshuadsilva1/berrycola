@@ -75,7 +75,7 @@ export default function AdminPromos() {
   };
 
   return (
-    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-5xl mx-auto">
+    <div className="min-h-screen px-5 sm:px-8 pt-28 pb-20 max-w-6xl mx-auto">
       <AdminNav />
       <div className="mb-8">
         <h1 className="font-display text-3xl text-espresso">Promo Codes</h1>
