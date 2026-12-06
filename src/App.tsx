@@ -194,7 +194,7 @@ export default function App() {
         <CartProvider>
           <AnimatePresence>
             {showIntro && (
-              <IntroSplash onFinish={finishIntro} onUnlockSound={unlockSound} startOnMount={!manualIntro} />
+              <IntroSplash onFinish={finishIntro} onUnlockSound={unlockSound} />
             )}
           </AnimatePresence>
 

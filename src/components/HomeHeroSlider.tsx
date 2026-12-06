@@ -8,10 +8,22 @@ export default function HomeHeroSlider({ slides }: { slides: Slide[] }) {
   const visibleSlides = slides.filter((slide) => slide.imageUrl);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const slideSourcesKey = visibleSlides.map((slide) => slide.imageUrl).join("\n");
 
   useEffect(() => {
     setIndex((current) => Math.min(current, Math.max(visibleSlides.length - 1, 0)));
   }, [visibleSlides.length]);
+
+  useEffect(() => {
+    if (!visibleSlides.length) return;
+    const indices = [index, (index - 1 + visibleSlides.length) % visibleSlides.length, (index + 1) % visibleSlides.length];
+    const sources = [...new Set(indices.map((i) => visibleSlides[i]?.imageUrl).filter((url): url is string => Boolean(url)))];
+    sources.forEach((src) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = src;
+    });
+  }, [index, slideSourcesKey]);
 
   const goTo = (next: number) => {
     if (visibleSlides.length < 2) return;
@@ -31,6 +43,9 @@ export default function HomeHeroSlider({ slides }: { slides: Slide[] }) {
           src={slide.imageUrl}
           alt={isMain ? slide.title || "BerryCola featured collection" : ""}
           aria-hidden={!isMain}
+          loading="eager"
+          decoding="async"
+          fetchPriority={isMain ? "high" : "low"}
           className={`h-full w-full object-cover ${isMain ? "object-contain" : "object-cover"}`}
         />
         {isMain && slide.title && (

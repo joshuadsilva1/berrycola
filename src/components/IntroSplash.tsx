@@ -11,7 +11,6 @@ import skullDiceCharm from "../assets/lip bam charm.webp";
 interface IntroSplashProps {
   onFinish: () => void;
   onUnlockSound?: () => void;
-  startOnMount?: boolean;
 }
 
 type Phase = "waiting" | "shaking" | "opened" | "zooming" | "exiting";
@@ -104,28 +103,39 @@ const FLOATING_CHARMS = [
   { src: skullDiceCharm, label: "lip balm", className: "bottom-[4%] right-[2%] -rotate-6", delay: 1.9 },
 ];
 
-export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = true }: IntroSplashProps) {
+export default function IntroSplash({ onFinish, onUnlockSound }: IntroSplashProps) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const [showPrompt, setShowPrompt] = useState(true);
+  const [assetsReady, setAssetsReady] = useState(false);
   const [spreadScale, setSpreadScale] = useState(1);
   const [desktopSpread, setDesktopSpread] = useState(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const popBufferRef = useRef<AudioBuffer | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const promptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finished = useRef(false);
   const started = useRef(false);
+  const pendingStart = useRef(false);
+
+  useEffect(() => {
+    const sources = [canClosed, canOpened, ...FLOATING_CHARMS.map((charm) => charm.src), ...POP_CHARMS.map((charm) => charm.src)];
+    Promise.all(sources.map((src) => new Promise<void>((resolve) => {
+      const image = new Image();
+      image.onload = () => resolve();
+      image.onerror = () => resolve();
+      image.src = src;
+      if (image.complete) resolve();
+    }))).then(() => setAssetsReady(true));
+  }, []);
 
   useEffect(() => {
     const updateSpread = () => {
       setSpreadScale(Math.min(1, Math.max(0.3, (window.innerWidth - 48) / 720)));
-      setDesktopSpread(window.innerWidth >= 768 ? Math.min(1.65, window.innerWidth / 900) : 1);
+      setDesktopSpread(window.innerWidth >= 768 ? Math.max(1, (window.innerWidth * 0.42 - 70) / 280) : 1);
     };
     updateSpread();
     window.addEventListener("resize", updateSpread);
     return () => {
       timers.current.forEach(clearTimeout);
-      if (promptTimer.current) clearTimeout(promptTimer.current);
       window.removeEventListener("resize", updateSpread);
     };
   }, []);
@@ -158,12 +168,13 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
   };
 
   useEffect(() => {
-    if (!startOnMount) return;
-    const timer = window.setTimeout(() => startSplash(), 450);
-    return () => window.clearTimeout(timer);
-  }, [startOnMount]);
+    if (!assetsReady || !pendingStart.current) return;
+    pendingStart.current = false;
+    startSplash();
+  }, [assetsReady, phase]);
 
   const handleSplashClick = () => {
+    setShowPrompt(false);
     onUnlockSound?.();
     const ctx: AudioContext | undefined = (window as any).__bcSharedAudioCtx;
     if (ctx && !popBufferRef.current) {
@@ -173,9 +184,10 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
         .then((buffer) => { popBufferRef.current = buffer; })
         .catch(() => {});
     }
-    if (promptTimer.current) clearTimeout(promptTimer.current);
-    promptTimer.current = setTimeout(() => setShowPrompt(false), 2000);
-    if (phase === "waiting") startSplash();
+    if (phase === "waiting") {
+      if (assetsReady) startSplash();
+      else pendingStart.current = true;
+    }
   };
 
   const finish = () => {
@@ -190,9 +202,7 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
 
   const canAnimate = () => {
     if (phase === "waiting") {
-      // Keep the can vertically anchored. The hover drift is especially
-      // noticeable on short mobile viewports as the browser chrome shifts.
-      return { rotate: [0, -2, 2, 0], x: 0, y: 0, scale: 1 };
+      return { rotate: 0, x: 0, y: 0, scale: 1 };
     }
     if (phase === "shaking") {
       return { rotate: SHAKE_ROTATE, x: SHAKE_X, y: SHAKE_Y, scale: 1 };
@@ -205,7 +215,7 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
 
   const canTransition = (): Transition => {
     if (phase === "waiting") {
-      return { duration: 2.4, repeat: Infinity, ease: "easeInOut" };
+      return { duration: 0 };
     }
     if (phase === "shaking") {
       return { duration: SHAKE_MS / 1000, ease: "easeInOut", times: SHAKE_TIMES };
@@ -255,8 +265,8 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
             alt=""
             aria-hidden="true"
             className={`pointer-events-none absolute z-20 hidden h-[clamp(70px,20vw,116px)] w-[clamp(70px,20vw,116px)] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.28)] sm:block ${charm.className}`}
-            animate={{ y: [0, -8, 0], rotate: [0, 4, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: charm.delay }}
+            animate={phase === "waiting" ? { y: 0, rotate: 0 } : { y: [0, -8, 0], rotate: [0, 4, 0] }}
+            transition={{ duration: phase === "waiting" ? 0 : 3.4, repeat: phase === "waiting" ? 0 : Infinity, ease: "easeInOut", delay: charm.delay }}
           />
         ))}
 
@@ -267,8 +277,8 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
             alt=""
             aria-hidden="true"
             className={`pointer-events-none absolute z-20 h-[clamp(66px,19vw,88px)] w-[clamp(66px,19vw,88px)] object-contain drop-shadow-[0_7px_10px_rgba(0,0,0,0.28)] sm:hidden ${charm.className}`}
-            animate={{ y: [0, -7, 0], rotate: [0, 4, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: charm.delay }}
+            animate={phase === "waiting" ? { y: 0, rotate: 0 } : { y: [0, -7, 0], rotate: [0, 4, 0] }}
+            transition={{ duration: phase === "waiting" ? 0 : 3.4, repeat: phase === "waiting" ? 0 : Infinity, ease: "easeInOut", delay: charm.delay }}
           />
         ))}
 
@@ -333,7 +343,7 @@ export default function IntroSplash({ onFinish, onUnlockSound, startOnMount = tr
 
       {showPrompt && phase !== "exiting" && (
         <p className="z-30 mt-6 font-sans text-sm font-medium uppercase tracking-[0.25em] text-espresso/80">
-          Tap anywhere to hear the pop
+          {assetsReady ? "Tap anywhere to hear the pop" : "Getting the splash ready…"}
         </p>
       )}
     </motion.div>
