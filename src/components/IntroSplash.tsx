@@ -19,8 +19,8 @@ type Phase = "waiting" | "shaking" | "opened" | "zooming" | "exiting";
 const SHAKE_MS = 800;
 // Extended slightly so you see the full high arc + multiple floor bounces
 const POP_MS = 4000;
-const ZOOM_MS = 850;
-const EXIT_MS = 850;
+const ZOOM_MS = 1250;
+const EXIT_MS = 1250;
 
 const SHAKE_ROTATE = [0, -9, 7, -15, 12, -6, 10, -16, 9, -5, 6, -2, 0];
 const SHAKE_X = [0, -5, 4, -7, 6, -4, 5, -6, 3, -3, 2, -1, 0];
@@ -44,7 +44,7 @@ const POP_CHARMS: CharmConfig[] = [
   {
     id: "fairy-center",
     src: fairyCharm,
-    size: 136,
+    size: 190,
     heightRatio: 0.92,
     vx: 0.4,
     spin: 0.04,
@@ -54,7 +54,7 @@ const POP_CHARMS: CharmConfig[] = [
   {
     id: "fairy-left",
     src: fairyCharm,
-    size: 142,
+    size: 190,
     heightRatio: 0.82,
     vx: -4.2,
     spin: -0.07,
@@ -64,7 +64,7 @@ const POP_CHARMS: CharmConfig[] = [
   {
     id: "marlboro-mid-right",
     src: marlboroCharm,
-    size: 140,
+    size: 190,
     heightRatio: 0.79,
     vx: 4.2,
     spin: 0.07,
@@ -74,7 +74,7 @@ const POP_CHARMS: CharmConfig[] = [
   {
     id: "skull-mid-left",
     src: skullDiceCharm,
-    size: 138,
+    size: 190,
     heightRatio: 0.68,
     vx: -7.1,
     spin: -0.09,
@@ -84,7 +84,7 @@ const POP_CHARMS: CharmConfig[] = [
   {
     id: "batman-right",
     src: batmanCharm,
-    size: 144,
+    size: 190,
     heightRatio: 0.65,
     vx: 7.1,
     spin: 0.09,
